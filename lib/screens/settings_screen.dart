@@ -1,0 +1,466 @@
+﻿import 'package:material_ui/material_ui.dart';
+import 'package:sakulink/modals/backup_transfer_sheet.dart';
+import 'package:sakulink/modals/companion_studio_sheet.dart';
+import 'package:sakulink/modals/data_dialogs.dart';
+import 'package:sakulink/screens/privacy_screen.dart';
+import 'package:sakulink/state/app_controller.dart';
+import 'package:sakulink/theme/app_theme.dart';
+import 'package:sakulink/widgets/companion_painter.dart';
+import 'package:sakulink/widgets/editorial_header.dart';
+
+class SettingsScreen extends StatelessWidget {
+  final AppController controller;
+
+  const SettingsScreen({super.key, required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SakuPalette.of(context);
+    final comp = controller.companion.current;
+    final canUndo = controller.companion.undoStack.isNotEmpty;
+    final settings = controller.settings;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 120),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const EditorialHeader(),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+              decoration: BoxDecoration(
+                color: p.card,
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: p.border),
+              ),
+              child: Column(
+                children: [
+                  CompanionWidget(
+                    config: comp,
+                    size: 124,
+                    mood: CompanionMood.idle,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    comp.name,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: p.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _CompactStudioBtn(
+                          icon: Icons.edit_outlined,
+                          iconColor: p.primary,
+                          label: 'Ubah karakter',
+                          labelColor: p.ink,
+                          onTap: () async {
+                            final updated = await showCompanionStudioSheet(
+                              context,
+                              controller: controller,
+                              initial: comp,
+                              title: 'Teman di Home',
+                              confirmLabel: 'Simpan karakter',
+                            );
+                            if (updated != null) {
+                              controller.saveCompanion(updated);
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        _CompactStudioBtn(
+                          icon: Icons.shuffle_rounded,
+                          iconColor: p.sage,
+                          label: 'Acak',
+                          labelColor: p.ink,
+                          onTap: controller.randomizeCompanion,
+                        ),
+                        const SizedBox(width: 8),
+                        _CompactStudioBtn(
+                          icon: Icons.undo_rounded,
+                          iconColor: canUndo ? p.ink : p.muted,
+                          label: 'Urungkan',
+                          labelColor: canUndo ? p.ink : p.muted,
+                          onTap: canUndo ? controller.undoCompanion : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 22),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              'Tampilan',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: p.muted,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: p.card,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: p.border),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _ThemeOption(
+                      icon: Icons.settings_outlined,
+                      label: 'Ikuti perangkat',
+                      selected: settings.themeMode == 'system',
+                      onTap: () => controller.setThemeMode('system'),
+                    ),
+                  ),
+                  Expanded(
+                    child: _ThemeOption(
+                      icon: Icons.wb_sunny_outlined,
+                      label: 'Terang',
+                      selected: settings.themeMode == 'light',
+                      onTap: () => controller.setThemeMode('light'),
+                    ),
+                  ),
+                  Expanded(
+                    child: _ThemeOption(
+                      icon: Icons.nights_stay_outlined,
+                      label: 'Gelap',
+                      selected: settings.themeMode == 'dark',
+                      onTap: () => controller.setThemeMode('dark'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Material(
+              color: p.bgElevated,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+                side: BorderSide(color: p.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+                    secondary: Icon(
+                      settings.soundEnabled
+                          ? Icons.volume_up_outlined
+                          : Icons.volume_off_outlined,
+                      color: p.primary,
+                    ),
+                    title: Text(
+                      'Suara karakter',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: p.ink,
+                      ),
+                    ),
+                    subtitle: Text(
+                      settings.soundEnabled
+                          ? 'Aktif · nada lembut saat menyentuh'
+                          : 'Nonaktif',
+                      style: TextStyle(fontSize: 13, color: p.muted),
+                    ),
+                    activeTrackColor: p.primary,
+                    value: settings.soundEnabled,
+                    onChanged: controller.setSoundEnabled,
+                  ),
+                  Divider(color: p.border, height: 1, indent: 18, endIndent: 18),
+                  SwitchListTile(
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+                    secondary: Icon(Icons.vibration_rounded, color: p.sage),
+                    title: Text(
+                      'Getaran sentuh',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: p.ink,
+                      ),
+                    ),
+                    subtitle: Text(
+                      settings.hapticsEnabled
+                          ? 'Aktif · getaran lembut saat menyentuh karakter'
+                          : 'Nonaktif',
+                      style: TextStyle(fontSize: 13, color: p.muted),
+                    ),
+                    activeTrackColor: p.sage,
+                    value: settings.hapticsEnabled,
+                    onChanged: controller.setHapticsEnabled,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 22),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              'Data',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: p.muted,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Material(
+              color: p.bgElevated,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+                side: BorderSide(color: p.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  _DataRow(
+                    icon: Icons.cleaning_services_outlined,
+                    title: 'Hapus data cache preview',
+                    subtitle: 'Bookmark di perangkat tetap tersimpan',
+                    onTap: () => showClearPreviewDialog(
+                      context,
+                      controller: controller,
+                    ),
+                  ),
+                  Divider(color: p.border, height: 1, indent: 18, endIndent: 18),
+                  _DataRow(
+                    icon: Icons.download_rounded,
+                    title: 'Cadangkan & pindahkan data',
+                    subtitle: 'Panduan pindah HP, buat dan buka cadangan',
+                    onTap: () => showBackupTransferSheet(
+                      context,
+                      controller: controller,
+                    ),
+                  ),
+                  Divider(color: p.border, height: 1, indent: 18, endIndent: 18),
+                  _DataRow(
+                    icon: Icons.history_rounded,
+                    title: 'Pemulihan data lama',
+                    subtitle: 'Salinan sumber data sebelum pemulihan terakhir',
+                    onTap: () => showLegacyRecoveryDialog(
+                      context,
+                      controller: controller,
+                    ),
+                  ),
+                  Divider(color: p.border, height: 1, indent: 18, endIndent: 18),
+                  _DataRow(
+                    icon: Icons.delete_outline_rounded,
+                    title: 'Sampah',
+                    subtitle: 'Dapat dipulihkan selama 30 hari',
+                    onTap: () => controller.jumpToSavedFilter(scope: 'trash'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Material(
+              color: p.bgElevated,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+                side: BorderSide(color: p.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: _DataRow(
+                icon: Icons.link_rounded,
+                title: 'Kebijakan privasi',
+                subtitle: 'Data perangkat dan layanan preview',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const PrivacyScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: p.sage,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Tersimpan lokal di perangkat ini.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: p.muted),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeOption extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ThemeOption({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SakuPalette.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        decoration: BoxDecoration(
+          color: selected ? p.bgElevated : Colors.transparent,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected ? p.primary.withValues(alpha: 0.45) : Colors.transparent,
+          ),
+        ),
+        child: Column(
+          children: [
+            Icon(
+              icon,
+              size: 20,
+              color: selected ? p.primary : p.muted,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? p.ink : p.muted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DataRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _DataRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SakuPalette.of(context);
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+      leading: Icon(icon, color: p.primary, size: 23),
+      title: Text(
+        title,
+        style: TextStyle(
+          fontSize: 15.5,
+          fontWeight: FontWeight.w600,
+          color: p.ink,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: TextStyle(fontSize: 13, color: p.muted),
+      ),
+      trailing: Icon(Icons.chevron_right_rounded, color: p.muted),
+      onTap: onTap,
+    );
+  }
+}
+
+class _CompactStudioBtn extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final Color labelColor;
+  final VoidCallback? onTap;
+
+  const _CompactStudioBtn({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.labelColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 17, color: iconColor),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: labelColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
