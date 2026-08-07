@@ -35,6 +35,40 @@ pub fn normalize_url(raw: &str) -> Result<(String, String), String> {
     Ok((with_scheme, clean_domain))
 }
 
+pub fn canonical_url_key(raw: &str) -> String {
+    let trimmed = raw.trim();
+    let without_scheme = trimmed
+        .strip_prefix("https://")
+        .or_else(|| trimmed.strip_prefix("http://"))
+        .unwrap_or(trimmed);
+    let without_www = without_scheme.strip_prefix("www.").unwrap_or(without_scheme);
+    let (main_part, fragment) = match without_www.split_once('#') {
+        Some((m, f)) => (m, Some(f)),
+        None => (without_www, None),
+    };
+    let (path_part, query) = match main_part.split_once('?') {
+        Some((p, q)) => (p, Some(q)),
+        None => (main_part, None),
+    };
+    let (host, rest) = match path_part.split_once('/') {
+        Some((h, r)) => (h.to_lowercase(), format!("/{}", r)),
+        None => (path_part.to_lowercase(), String::new()),
+    };
+    let clean_rest = rest.trim_end_matches('/');
+    let mut out = format!("{}{}", host, clean_rest);
+    if let Some(q) = query {
+        out.push('?');
+        out.push_str(q);
+    }
+    if let Some(f) = fragment {
+        if !f.is_empty() {
+            out.push('#');
+            out.push_str(f);
+        }
+    }
+    out
+}
+
 pub fn decode_html_entities(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let bytes = input.as_bytes();

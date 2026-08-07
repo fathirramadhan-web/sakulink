@@ -13,12 +13,12 @@ pub struct CompanionConfig {
 impl Default for CompanionConfig {
     fn default() -> Self {
         Self {
-            name: "Tunas Sage".to_string(),
-            body_shape: "bantalan".to_string(),
-            eye_style: "kancing".to_string(),
+            name: "Kantong Saku".to_string(),
+            body_shape: "kantong".to_string(),
+            eye_style: "berbinar".to_string(),
             accessory: "tunas".to_string(),
-            color_id: "sage".to_string(),
-            texture_id: "tanah_liat".to_string(),
+            color_id: "terakota".to_string(),
+            texture_id: "halus".to_string(),
         }
     }
 }
@@ -40,8 +40,8 @@ impl Default for CompanionHistory {
                 body_shape: "kendi".to_string(),
                 eye_style: "berbinar".to_string(),
                 accessory: "embun".to_string(),
-                color_id: "terakota".to_string(),
-                texture_id: "halus".to_string(),
+                color_id: "sage".to_string(),
+                texture_id: "tanah_liat".to_string(),
             },
         }
     }

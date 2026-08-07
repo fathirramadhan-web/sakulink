@@ -186,6 +186,19 @@ pub unsafe extern "C" fn sakulink_add_bookmark(
         Ok(d) => d,
         Err(e) => return err_resp(e),
     };
+
+    let target_key = metadata::canonical_url_key(&normalized_url);
+    if let Some(existing) = db
+        .bookmarks
+        .iter()
+        .find(|b| b.deleted_at.is_none() && metadata::canonical_url_key(&b.url) == target_key)
+    {
+        return ok_resp(serde_json::json!({
+            "duplicate": true,
+            "bookmark": existing,
+        }));
+    }
+
     let title = req
         .title
         .map(|s| s.trim().to_string())
@@ -213,7 +226,10 @@ pub unsafe extern "C" fn sakulink_add_bookmark(
     if let Err(e) = storage::save_db(&dir, &db) {
         return err_resp(e);
     }
-    ok_resp(bookmark)
+    ok_resp(serde_json::json!({
+        "duplicate": false,
+        "bookmark": bookmark,
+    }))
 }
 
 #[no_mangle]
@@ -818,7 +834,17 @@ mod tests {
     fn test_companion_presets_and_randomize() {
         let presets = companion::preset_companions();
         assert_eq!(presets.len(), 6);
-        let rnd = companion::randomize_companion(42, "Tunas");
-        assert_eq!(rnd.name, "Tunas");
+        let rnd = companion::randomize_companion(42, "Kantong");
+        assert_eq!(rnd.name, "Kantong");
+    }
+
+    #[test]
+    fn test_duplicate_url_key_matching() {
+        let k1 = metadata::canonical_url_key("https://www.dart.dev/");
+        let k2 = metadata::canonical_url_key("http://dart.dev");
+        assert_eq!(k1, k2);
+        let k3 = metadata::canonical_url_key("https://blog.github.com/2026/news/");
+        let k4 = metadata::canonical_url_key("https://blog.github.com/2026/news");
+        assert_eq!(k3, k4);
     }
 }

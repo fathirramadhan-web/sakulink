@@ -3,20 +3,20 @@
 pub fn preset_companions() -> Vec<CompanionConfig> {
     vec![
         CompanionConfig {
-            name: "Tunas Sage".to_string(),
-            body_shape: "bantalan".to_string(),
-            eye_style: "kancing".to_string(),
+            name: "Kantong Saku".to_string(),
+            body_shape: "kantong".to_string(),
+            eye_style: "berbinar".to_string(),
             accessory: "tunas".to_string(),
-            color_id: "sage".to_string(),
-            texture_id: "tanah_liat".to_string(),
+            color_id: "terakota".to_string(),
+            texture_id: "halus".to_string(),
         },
         CompanionConfig {
             name: "Kendi Masuk".to_string(),
             body_shape: "kendi".to_string(),
             eye_style: "berbinar".to_string(),
             accessory: "embun".to_string(),
-            color_id: "terakota".to_string(),
-            texture_id: "halus".to_string(),
+            color_id: "sage".to_string(),
+            texture_id: "tanah_liat".to_string(),
         },
         CompanionConfig {
             name: "Jamur Koral".to_string(),
@@ -27,34 +27,34 @@ pub fn preset_companions() -> Vec<CompanionConfig> {
             texture_id: "terrazzo".to_string(),
         },
         CompanionConfig {
-            name: "Batu Lumut".to_string(),
-            body_shape: "batu".to_string(),
+            name: "Kapsul Kopi".to_string(),
+            body_shape: "kapsul".to_string(),
             eye_style: "mengantuk".to_string(),
-            accessory: "mahkota".to_string(),
-            color_id: "lumut".to_string(),
+            accessory: "kacamata".to_string(),
+            color_id: "pasir".to_string(),
             texture_id: "kanvas".to_string(),
         },
         CompanionConfig {
             name: "Lentera Senja".to_string(),
             body_shape: "lentera".to_string(),
             eye_style: "bintang".to_string(),
-            accessory: "baret".to_string(),
+            accessory: "mahkota".to_string(),
             color_id: "kuning".to_string(),
             texture_id: "halus".to_string(),
         },
         CompanionConfig {
-            name: "Kaktus Embun".to_string(),
+            name: "Kaktus Meja".to_string(),
             body_shape: "kaktus".to_string(),
             eye_style: "berbinar".to_string(),
-            accessory: "kacamata".to_string(),
-            color_id: "pasir".to_string(),
+            accessory: "baret".to_string(),
+            color_id: "lumut".to_string(),
             texture_id: "tanah_liat".to_string(),
         },
     ]
 }
 
 pub fn randomize_companion(seed: u64, current_name: &str) -> CompanionConfig {
-    let shapes = ["bantalan", "kendi", "jamur", "batu", "lentera", "kaktus"];
+    let shapes = ["kantong", "kendi", "jamur", "kapsul", "lentera", "kaktus"];
     let eyes = ["kancing", "berbinar", "mengantuk", "ceria", "bintang"];
     let accessories = ["tunas", "bunga", "baret", "mahkota", "embun", "kacamata"];
     let colors = ["sage", "terakota", "kuning", "lumut", "lembayung", "pasir"];
