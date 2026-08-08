@@ -11,7 +11,9 @@ enum CompanionMood {
   sleeping,
   idle,
   happy,
-  surprised,
+  eating,
+  dancing,
+  confused,
 }
 
 class AppController extends ChangeNotifier {
@@ -33,12 +35,12 @@ class AppController extends ChangeNotifier {
     ),
     companion: CompanionHistory(
       current: const CompanionConfig(
-        name: 'Tunas Sage',
-        bodyShape: 'bantalan',
-        eyeStyle: 'kancing',
+        name: 'Kantong Saku',
+        bodyShape: 'kantong',
+        eyeStyle: 'berbinar',
         accessory: 'tunas',
-        colorId: 'sage',
-        textureId: 'tanah_liat',
+        colorId: 'terakota',
+        textureId: 'halus',
       ),
       undoStack: const [],
       inboxGuardian: const CompanionConfig(
@@ -46,8 +48,8 @@ class AppController extends ChangeNotifier {
         bodyShape: 'kendi',
         eyeStyle: 'berbinar',
         accessory: 'embun',
-        colorId: 'terakota',
-        textureId: 'halus',
+        colorId: 'sage',
+        textureId: 'tanah_liat',
       ),
     ),
     collections: const [],
@@ -78,6 +80,17 @@ class AppController extends ChangeNotifier {
   CompanionMood _mood = CompanionMood.sleeping;
   String _companionMessage = 'Zzz... istirahat sebentar.';
   Timer? _moodTimer;
+  Timer? _danceBeatTimer;
+
+  double _companionOffset = 0.0;
+  bool _companionFacingRight = true;
+  bool _isDancing = false;
+
+  int _eatEventTick = 0;
+  String _eatingDomain = '';
+
+  int _duplicateEventTick = 0;
+  Bookmark? _duplicateBookmark;
 
   String? _toastMessage;
   Timer? _toastTimer;
@@ -110,9 +123,25 @@ class AppController extends ChangeNotifier {
   Set<String> get selectedIds => _selectedIds;
   CompanionMood get mood => _mood;
   String get companionMessage => _companionMessage;
+  double get companionOffset => _companionOffset;
+  bool get companionFacingRight => _companionFacingRight;
+  bool get isDancing => _isDancing;
+  int get eatEventTick => _eatEventTick;
+  String get eatingDomain => _eatingDomain;
+  int get duplicateEventTick => _duplicateEventTick;
+  Bookmark? get duplicateBookmark => _duplicateBookmark;
   String? get toastMessage => _toastMessage;
   String? get pendingSharedUrl => _pendingSharedUrl;
   bool get focusHomeInputRequested => _focusHomeInputRequested;
+
+  List<Bookmark> get todayBookmarks {
+    final now = DateTime.now();
+    final startOfDay = DateTime(now.year, now.month, now.day);
+    return _state.recentBookmarks.where((b) {
+      final dt = DateTime.fromMillisecondsSinceEpoch(b.createdAt);
+      return dt.isAfter(startOfDay) || dt.isAtSameMomentAs(startOfDay);
+    }).toList();
+  }
 
   ThemeMode get themeMode {
     switch (_state.settings.themeMode) {
@@ -267,10 +296,79 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void moveCompanionLeft() {
+    platform.hapticSelect(enabled: settings.hapticsEnabled);
+    platform.playTone('tap', enabled: settings.soundEnabled);
+    _companionFacingRight = false;
+    _companionOffset = (_companionOffset - 0.34).clamp(-0.85, 0.85);
+    if (!_isDancing) {
+      _mood = CompanionMood.happy;
+      _companionMessage = 'Tap, tap! Jalan ke kiri.';
+      _scheduleIdleReturn();
+    }
+    notifyListeners();
+  }
+
+  void moveCompanionRight() {
+    platform.hapticSelect(enabled: settings.hapticsEnabled);
+    platform.playTone('tap', enabled: settings.soundEnabled);
+    _companionFacingRight = true;
+    _companionOffset = (_companionOffset + 0.34).clamp(-0.85, 0.85);
+    if (!_isDancing) {
+      _mood = CompanionMood.happy;
+      _companionMessage = 'Tap, tap! Melangkah ke kanan.';
+      _scheduleIdleReturn();
+    }
+    notifyListeners();
+  }
+
+  void toggleDance() {
+    _isDancing = !_isDancing;
+    _moodTimer?.cancel();
+    _danceBeatTimer?.cancel();
+    platform.hapticLight(enabled: settings.hapticsEnabled);
+    if (_isDancing) {
+      _mood = CompanionMood.dancing;
+      _companionMessage = 'La la la~ ayo menari!';
+      platform.playTone('pet', enabled: settings.soundEnabled);
+      _danceBeatTimer = Timer.periodic(const Duration(milliseconds: 900), (_) {
+        if (_isDancing && settings.soundEnabled) {
+          platform.playTone('tap', enabled: true);
+        }
+      });
+    } else {
+      _mood = CompanionMood.idle;
+      _companionMessage = 'Huff... seru sekali menari!';
+      _scheduleIdleReturn();
+    }
+    notifyListeners();
+  }
+
+  void _stopDancingIfNeeded() {
+    if (_isDancing) {
+      _isDancing = false;
+      _danceBeatTimer?.cancel();
+    }
+  }
+
+  void _scheduleIdleReturn() {
+    _moodTimer?.cancel();
+    _moodTimer = Timer(const Duration(seconds: 4), () {
+      if (_isDancing) return;
+      _mood = CompanionMood.idle;
+      _companionMessage = 'Siap menjaga temuan barumu.';
+      notifyListeners();
+    });
+  }
+
   void tapCompanion() {
     platform.hapticLight(enabled: settings.hapticsEnabled);
     platform.playTone('tap', enabled: settings.soundEnabled);
-    _moodTimer?.cancel();
+    if (_isDancing) {
+      _companionMessage = 'Asyik! Musiknya bikin semangat!';
+      notifyListeners();
+      return;
+    }
     if (_mood == CompanionMood.sleeping) {
       _mood = CompanionMood.idle;
       _companionMessage = 'Hai! Ada link menarik hari ini?';
@@ -279,25 +377,22 @@ class AppController extends ChangeNotifier {
       _companionMessage = 'Senang dijaga bersama kamu!';
     }
     notifyListeners();
-    _moodTimer = Timer(const Duration(seconds: 4), () {
-      _mood = CompanionMood.idle;
-      _companionMessage = 'Siap menampung temuan barumu.';
-      notifyListeners();
-    });
+    _scheduleIdleReturn();
   }
 
   void petCompanion() {
     platform.hapticSelect(enabled: settings.hapticsEnabled);
     platform.playTone('pet', enabled: settings.soundEnabled);
-    _moodTimer?.cancel();
+    _stopDancingIfNeeded();
     _mood = CompanionMood.happy;
-    _companionMessage = 'Heh... pelan-pelan, ya.';
+    _companionMessage = 'Heh... geli tapi nyaman!';
     notifyListeners();
-    _moodTimer = Timer(const Duration(seconds: 4), () {
-      _mood = CompanionMood.idle;
-      _companionMessage = 'Nyaman sekali di sini.';
-      notifyListeners();
-    });
+    _scheduleIdleReturn();
+  }
+
+  void clearDuplicateShowcase() {
+    _duplicateBookmark = null;
+    notifyListeners();
   }
 
   void toggleThemeQuick(Brightness platformBrightness) {
@@ -348,11 +443,11 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> saveLink(String rawUrl) async {
+  Future<SaveBookmarkResult?> saveLink(String rawUrl) async {
     final dir = _dataDir;
-    if (dir == null) return false;
+    if (dir == null) return null;
     final trimmed = rawUrl.trim();
-    if (trimmed.isEmpty) return false;
+    if (trimmed.isEmpty) return null;
 
     String normalizedUrl;
     String domain;
@@ -362,24 +457,40 @@ class AppController extends ChangeNotifier {
       domain = norm['domain'] ?? '';
     } catch (e) {
       showToast(e.toString().replaceFirst('Bad state: ', ''));
-      return false;
+      return null;
     }
 
-    _isSavingLink = true;
+    _stopDancingIfNeeded();
     _moodTimer?.cancel();
-    _mood = CompanionMood.surprised;
-    _companionMessage = 'Masuk ke kantong!';
-    platform.hapticLight(enabled: settings.hapticsEnabled);
-    platform.playTone('save', enabled: settings.soundEnabled);
-    notifyListeners();
 
     final destId = settings.activeDestinationId;
-    final created = bridge.addBookmark(
+    final result = bridge.addBookmark(
       dir,
       url: normalizedUrl,
       title: domain.isEmpty ? normalizedUrl : domain,
       collectionId: destId,
     );
+
+    if (result.duplicate) {
+      _mood = CompanionMood.confused;
+      _companionMessage = 'Eh? Link ini sudah tersimpan!';
+      _duplicateBookmark = result.bookmark;
+      _duplicateEventTick++;
+      platform.hapticSelect(enabled: settings.hapticsEnabled);
+      platform.playTone('tap', enabled: settings.soundEnabled);
+      showToast('Link sudah ada di sakumu. Menampilkan temuan yang sama.');
+      notifyListeners();
+      _scheduleIdleReturn();
+      return result;
+    }
+
+    _isSavingLink = true;
+    _eatingDomain = domain.isEmpty ? normalizedUrl : domain;
+    _eatEventTick++;
+    _mood = CompanionMood.eating;
+    _companionMessage = 'Nyam! Kertas link masuk ke saku!';
+    platform.hapticLight(enabled: settings.hapticsEnabled);
+    platform.playTone('save', enabled: settings.soundEnabled);
     _refreshAll();
     notifyListeners();
 
@@ -398,12 +509,12 @@ class AppController extends ChangeNotifier {
       if (meta.imageUrl.isNotEmpty) {
         cachedPath = await previewService.downloadPreviewImage(
           dir,
-          created.id,
+          result.bookmark.id,
           meta.imageUrl,
         );
       }
       bridge.updateBookmark(dir, {
-        'id': created.id,
+        'id': result.bookmark.id,
         'title': meta.title,
         'description': meta.description,
         'image_url': meta.imageUrl,
@@ -413,14 +524,15 @@ class AppController extends ChangeNotifier {
     } catch (_) {
     } finally {
       _isSavingLink = false;
-      _moodTimer = Timer(const Duration(seconds: 3), () {
-        _mood = CompanionMood.idle;
-        _companionMessage = 'Siap menampung temuan barumu.';
+      _moodTimer = Timer(const Duration(milliseconds: 1800), () {
+        _mood = CompanionMood.happy;
+        _companionMessage = 'Kenyang! Tersimpan rapi di sakumu.';
         notifyListeners();
+        _scheduleIdleReturn();
       });
       notifyListeners();
     }
-    return true;
+    return result;
   }
 
   void toggleFavorite(Bookmark bm) {
@@ -704,6 +816,7 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     _moodTimer?.cancel();
+    _danceBeatTimer?.cancel();
     _toastTimer?.cancel();
     super.dispose();
   }

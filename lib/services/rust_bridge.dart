@@ -189,7 +189,7 @@ class RustBridge {
     }
   }
 
-  Bookmark addBookmark(
+  SaveBookmarkResult addBookmark(
     String dataDir, {
     required String url,
     String? title,
@@ -210,8 +210,14 @@ class RustBridge {
       'note': note,
     }).toNativeUtf8();
     try {
-      final data = _consumeResponse(_addBookmark(dirPtr, reqPtr, _nowMs));
-      return Bookmark.fromJson(data as Map<String, dynamic>);
+      final data =
+          _consumeResponse(_addBookmark(dirPtr, reqPtr, _nowMs))
+              as Map<String, dynamic>;
+      return SaveBookmarkResult(
+        duplicate: (data['duplicate'] as bool?) ?? false,
+        bookmark:
+            Bookmark.fromJson(data['bookmark'] as Map<String, dynamic>),
+      );
     } finally {
       malloc.free(dirPtr);
       malloc.free(reqPtr);

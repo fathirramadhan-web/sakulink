@@ -17,12 +17,12 @@
 
   factory CompanionConfig.fromJson(Map<String, dynamic> json) {
     return CompanionConfig(
-      name: (json['name'] as String?) ?? 'Tunas Sage',
-      bodyShape: (json['body_shape'] as String?) ?? 'bantalan',
-      eyeStyle: (json['eye_style'] as String?) ?? 'kancing',
+      name: (json['name'] as String?) ?? 'Kantong Saku',
+      bodyShape: (json['body_shape'] as String?) ?? 'kantong',
+      eyeStyle: (json['eye_style'] as String?) ?? 'berbinar',
       accessory: (json['accessory'] as String?) ?? 'tunas',
-      colorId: (json['color_id'] as String?) ?? 'sage',
-      textureId: (json['texture_id'] as String?) ?? 'tanah_liat',
+      colorId: (json['color_id'] as String?) ?? 'terakota',
+      textureId: (json['texture_id'] as String?) ?? 'halus',
     );
   }
 
@@ -396,4 +396,14 @@ class BackupPreview {
       error: json['error'] as String?,
     );
   }
+}
+
+class SaveBookmarkResult {
+  final bool duplicate;
+  final Bookmark bookmark;
+
+  const SaveBookmarkResult({
+    required this.duplicate,
+    required this.bookmark,
+  });
 }

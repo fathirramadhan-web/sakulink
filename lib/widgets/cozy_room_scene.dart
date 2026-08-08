@@ -10,10 +10,21 @@ class CozyRoomScene extends StatefulWidget {
   final CompanionConfig companion;
   final CompanionMood mood;
   final String message;
+  final double offset;
+  final bool facingRight;
+  final bool isDancing;
+  final int eatEventTick;
+  final String eatingDomain;
+  final int duplicateEventTick;
   final int savedCount;
   final int savedToday;
+  final bool isDark;
   final VoidCallback onTapCompanion;
   final VoidCallback onPetCompanion;
+  final VoidCallback onMoveLeft;
+  final VoidCallback onMoveRight;
+  final VoidCallback onToggleDance;
+  final VoidCallback onToggleTheme;
   final VoidCallback onTapTemuanCard;
 
   const CozyRoomScene({
@@ -21,10 +32,21 @@ class CozyRoomScene extends StatefulWidget {
     required this.companion,
     required this.mood,
     required this.message,
+    required this.offset,
+    required this.facingRight,
+    required this.isDancing,
+    required this.eatEventTick,
+    required this.eatingDomain,
+    required this.duplicateEventTick,
     required this.savedCount,
     required this.savedToday,
+    required this.isDark,
     required this.onTapCompanion,
     required this.onPetCompanion,
+    required this.onMoveLeft,
+    required this.onMoveRight,
+    required this.onToggleDance,
+    required this.onToggleTheme,
     required this.onTapTemuanCard,
   });
 
@@ -33,358 +55,693 @@ class CozyRoomScene extends StatefulWidget {
 }
 
 class _CozyRoomSceneState extends State<CozyRoomScene>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _breathCtrl;
+    with TickerProviderStateMixin {
+  late final AnimationController _idleCtrl;
+  late final AnimationController _danceCtrl;
+  late final AnimationController _eatCtrl;
+  late final AnimationController _stepCtrl;
+  late final AnimationController _shakeCtrl;
+
   double _petAccumulator = 0;
 
   @override
   void initState() {
     super.initState();
-    _breathCtrl = AnimationController(
+    _idleCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
     )..repeat(reverse: true);
+    _danceCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    _eatCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1150),
+    );
+    _stepCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 360),
+    );
+    _shakeCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+    if (widget.isDancing) {
+      _danceCtrl.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant CozyRoomScene oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isDancing && !oldWidget.isDancing) {
+      _danceCtrl.repeat();
+    } else if (!widget.isDancing && oldWidget.isDancing) {
+      _danceCtrl.stop();
+      _danceCtrl.value = 0;
+    }
+    if (widget.offset != oldWidget.offset) {
+      _stepCtrl.forward(from: 0);
+    }
+    if (widget.eatEventTick != oldWidget.eatEventTick) {
+      _eatCtrl.forward(from: 0);
+    }
+    if (widget.duplicateEventTick != oldWidget.duplicateEventTick) {
+      _shakeCtrl.forward(from: 0);
+    }
   }
 
   @override
   void dispose() {
-    _breathCtrl.dispose();
+    _idleCtrl.dispose();
+    _danceCtrl.dispose();
+    _eatCtrl.dispose();
+    _stepCtrl.dispose();
+    _shakeCtrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
-    return SizedBox(
-      height: 236,
-      width: double.infinity,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _RoomBackgroundPainter(palette: p),
-            ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: p.isDark
+                ? [const Color(0xFF212529), const Color(0xFF1B1E21)]
+                : [const Color(0xFFF6EFE5), const Color(0xFFEDE3D4)],
           ),
-          Positioned(
-            left: 16,
-            top: 98,
-            child: GestureDetector(
-              onTap: widget.onTapTemuanCard,
-              child: Column(
-                children: [
-                  Transform.rotate(
-                    angle: -0.05,
-                    child: Container(
-                      width: 86,
-                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
-                      decoration: BoxDecoration(
-                        color: p.bgElevated,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: p.border),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black
-                                .withValues(alpha: p.isDark ? 0.3 : 0.08),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Align(
-                            alignment: Alignment.topRight,
-                            child: Icon(
-                              Icons.bookmark_border_rounded,
-                              size: 14,
-                              color: p.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'TEMUANMU',
-                            style: TextStyle(
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.7,
-                              color: p.muted,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${widget.savedCount}',
-                            style: SakuTheme.serif(
-                              context,
-                              size: 24,
-                              color: p.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Container(
-                            height: 2,
-                            width: 34,
-                            color: p.border,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    widget.savedToday > 0
-                        ? '${widget.savedToday} hari ini'
-                        : (widget.savedCount > 0 ? 'tersimpan' : 'belum ada'),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: p.muted,
-                    ),
-                  ),
-                ],
-              ),
+          borderRadius: BorderRadius.circular(32),
+          border: Border.all(color: p.border, width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: p.isDark ? 0.34 : 0.08),
+              blurRadius: 22,
+              offset: const Offset(0, 8),
             ),
-          ),
-          Align(
-            alignment: const Alignment(0.08, 0.2),
-            child: GestureDetector(
-              onTap: widget.onTapCompanion,
-              onHorizontalDragUpdate: (details) {
-                _petAccumulator += details.delta.dx.abs();
-                if (_petAccumulator > 28) {
-                  _petAccumulator = 0;
-                  widget.onPetCompanion();
-                }
-              },
-              onHorizontalDragEnd: (_) => _petAccumulator = 0,
-              child: AnimatedBuilder(
-                animation: _breathCtrl,
-                builder: (context, child) {
-                  final scaleY = 1.0 + math.sin(_breathCtrl.value * math.pi) * 0.03;
-                  return Transform.scale(
-                    scaleY: scaleY,
-                    alignment: Alignment.bottomCenter,
-                    child: child,
-                  );
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(31),
+          child: SizedBox(
+            height: 292,
+            width: double.infinity,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final stageW = constraints.maxWidth;
+                final stageH = constraints.maxHeight;
+                final companionCenterX =
+                    stageW * 0.5 + widget.offset * (stageW * 0.25);
+
+                return Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    if (widget.mood == CompanionMood.surprised)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
-                        margin: const EdgeInsets.only(bottom: 4),
-                        decoration: BoxDecoration(
-                          color: p.bgElevated,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: p.border),
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _StudioTerrariumPainter(palette: p),
+                      ),
+                    ),
+                    Positioned(
+                      left: 14,
+                      top: 14,
+                      child: _TemuanPocketTile(
+                        savedCount: widget.savedCount,
+                        savedToday: widget.savedToday,
+                        onTap: widget.onTapTemuanCard,
+                      ),
+                    ),
+                    Positioned(
+                      right: 14,
+                      top: 14,
+                      child: GestureDetector(
+                        onTap: widget.onToggleTheme,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: p.bgElevated.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: p.border),
+                          ),
+                          child: Icon(
+                            widget.isDark
+                                ? Icons.wb_sunny_outlined
+                                : Icons.nights_stay_outlined,
+                            size: 20,
+                            color: p.primary,
+                          ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _dot(p.primary),
-                            const SizedBox(width: 4),
-                            _dot(p.sage),
-                            const SizedBox(width: 4),
-                            _dot(p.primary),
-                          ],
-                        ),
-                      )
-                    else if (widget.mood == CompanionMood.sleeping)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 58),
+                      ),
+                    ),
+                    AnimatedBuilder(
+                      animation: Listenable.merge([
+                        _idleCtrl,
+                        _danceCtrl,
+                        _eatCtrl,
+                        _stepCtrl,
+                        _shakeCtrl,
+                      ]),
+                      builder: (context, _) {
+                        final breath = math.sin(_idleCtrl.value * math.pi) * 0.025;
+                        final danceAngle = widget.isDancing
+                            ? math.sin(_danceCtrl.value * 2 * math.pi) * 0.13
+                            : 0.0;
+                        final danceJump = widget.isDancing
+                            ? -math.sin(_danceCtrl.value * 4 * math.pi).abs() * 14
+                            : 0.0;
+                        final armWave = widget.isDancing
+                            ? math.sin(_danceCtrl.value * 2 * math.pi)
+                            : 0.0;
+
+                        final stepHop = _stepCtrl.isAnimating
+                            ? -math.sin(_stepCtrl.value * math.pi) * 16
+                            : 0.0;
+                        final stepPhase = _stepCtrl.isAnimating
+                            ? _stepCtrl.value * 2 * math.pi
+                            : 0.0;
+
+                        final shakeX = _shakeCtrl.isAnimating
+                            ? math.sin(_shakeCtrl.value * 6 * math.pi) *
+                                (1 - _shakeCtrl.value) *
+                                12
+                            : 0.0;
+
+                        var mouthOpen = 0.0;
+                        var eatScale = 1.0;
+                        if (_eatCtrl.isAnimating) {
+                          final v = _eatCtrl.value;
+                          if (v < 0.72) {
+                            mouthOpen = (v / 0.45).clamp(0.0, 1.0);
+                          } else {
+                            final chomp = (v - 0.72) / 0.28;
+                            mouthOpen =
+                                math.sin(chomp * 2 * math.pi).abs() * 0.75;
+                            eatScale = 1.0 + math.sin(chomp * math.pi) * 0.1;
+                          }
+                        }
+
+                        return AnimatedPositioned(
+                          duration: const Duration(milliseconds: 360),
+                          curve: Curves.easeOutCubic,
+                          left: companionCenterX - 66 + shakeX,
+                          top: 72 + danceJump + stepHop,
+                          child: GestureDetector(
+                            onTap: widget.onTapCompanion,
+                            onHorizontalDragUpdate: (details) {
+                              _petAccumulator += details.delta.dx.abs();
+                              if (_petAccumulator > 24) {
+                                _petAccumulator = 0;
+                                widget.onPetCompanion();
+                              }
+                            },
+                            onHorizontalDragEnd: (_) => _petAccumulator = 0,
+                            child: SizedBox(
+                              width: 132,
+                              height: 152,
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                alignment: Alignment.bottomCenter,
+                                children: [
+                                  if (widget.isDancing) ...[
+                                    _FloatingNote(
+                                      symbol: '♪',
+                                      progress: _danceCtrl.value,
+                                      dx: -36,
+                                      color: p.primary,
+                                    ),
+                                    _FloatingNote(
+                                      symbol: '♫',
+                                      progress: (_danceCtrl.value + 0.5) % 1.0,
+                                      dx: 38,
+                                      color: p.sage,
+                                    ),
+                                  ] else if (widget.mood == CompanionMood.sleeping)
+                                    Positioned(
+                                      right: 12,
+                                      top: 0,
+                                      child: Text(
+                                        'Z z',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          color: p.muted,
+                                        ),
+                                      ),
+                                    )
+                                  else if (widget.mood == CompanionMood.confused)
+                                    Positioned(
+                                      right: 14,
+                                      top: 0,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: p.amber,
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        child: const Text(
+                                          'Sudah ada!',
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  Transform.rotate(
+                                    angle: danceAngle,
+                                    child: Transform.scale(
+                                      scaleX: (widget.facingRight ? 1.0 : -1.0) *
+                                          eatScale,
+                                      scaleY: (1.0 + breath) * eatScale,
+                                      alignment: Alignment.bottomCenter,
+                                      child: CompanionWidget(
+                                        config: widget.companion,
+                                        size: 132,
+                                        mood: widget.mood,
+                                        showPocketShadow: true,
+                                        mouthOpen: mouthOpen,
+                                        armWave: armWave,
+                                        stepPhase: stepPhase,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    AnimatedBuilder(
+                      animation: _eatCtrl,
+                      builder: (context, _) {
+                        if (!_eatCtrl.isAnimating || _eatCtrl.value > 0.78) {
+                          return const SizedBox.shrink();
+                        }
+                        final t = (_eatCtrl.value / 0.78).clamp(0.0, 1.0);
+                        final curveT = Curves.easeInOutCubic.transform(t);
+                        final startX = stageW * 0.5;
+                        final startY = stageH - 22;
+                        final targetX = companionCenterX;
+                        final targetY = 148.0;
+                        final curX = startX + (targetX - startX) * curveT;
+                        final arcLift = math.sin(curveT * math.pi) * 44;
+                        final curY =
+                            startY + (targetY - startY) * curveT - arcLift;
+                        final paperScale = (1.0 - curveT * 0.65).clamp(0.25, 1.0);
+
+                        return Positioned(
+                          left: curX - 38,
+                          top: curY - 22,
+                          child: Transform.rotate(
+                            angle: curveT * 0.5,
+                            child: Transform.scale(
+                              scale: paperScale,
+                              child: Opacity(
+                                opacity: t > 0.85 ? (1 - t) / 0.15 : 1.0,
+                                child: Container(
+                                  width: 76,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFFBF4),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                        color: p.primary, width: 1.5),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.16),
+                                        blurRadius: 8,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.description_outlined,
+                                          size: 13, color: p.primary),
+                                      const SizedBox(width: 4),
+                                      Expanded(
+                                        child: Text(
+                                          widget.eatingDomain,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF25201C),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    Positioned(
+                      left: 14,
+                      right: 14,
+                      bottom: 52,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 240),
                         child: Text(
-                          'Z z',
+                          widget.message,
+                          key: ValueKey(widget.message),
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                            fontStyle: FontStyle.italic,
                             color: p.muted,
                           ),
                         ),
                       ),
-                    CompanionWidget(
-                      config: widget.companion,
-                      size: 144,
-                      mood: widget.mood,
-                      showPocketShadow: true,
+                    ),
+                    Positioned(
+                      left: 14,
+                      right: 14,
+                      bottom: 10,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _StageControlButton(
+                            icon: Icons.chevron_left_rounded,
+                            label: 'Kiri',
+                            active: false,
+                            onTap: widget.onMoveLeft,
+                          ),
+                          const SizedBox(width: 8),
+                          _StageControlButton(
+                            icon: widget.isDancing
+                                ? Icons.music_note_rounded
+                                : Icons.music_note_outlined,
+                            label: widget.isDancing ? 'Joget!' : 'Menari',
+                            active: widget.isDancing,
+                            onTap: widget.onToggleDance,
+                          ),
+                          const SizedBox(width: 8),
+                          _StageControlButton(
+                            icon: Icons.chevron_right_rounded,
+                            label: 'Kanan',
+                            active: false,
+                            onTap: widget.onMoveRight,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
-                ),
-              ),
+                );
+              },
             ),
           ),
-          Positioned(
-            right: 28,
-            left: 115,
-            bottom: 8,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
-              child: Text(
-                widget.message,
-                key: ValueKey(widget.message),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  color: p.muted,
-                  fontStyle: FontStyle.italic,
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
-    );
-  }
-
-  Widget _dot(Color color) {
-    return Container(
-      width: 6,
-      height: 6,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }
 
-class _RoomBackgroundPainter extends CustomPainter {
+class _TemuanPocketTile extends StatelessWidget {
+  final int savedCount;
+  final int savedToday;
+  final VoidCallback onTap;
+
+  const _TemuanPocketTile({
+    required this.savedCount,
+    required this.savedToday,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SakuPalette.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 100,
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+        decoration: BoxDecoration(
+          color: p.bgElevated,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: p.border),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: p.isDark ? 0.28 : 0.08),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'TEMUAN',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.7,
+                      color: p.muted,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.bookmarks_outlined, size: 13, color: p.primary),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '$savedCount',
+              style: SakuTheme.serif(context, size: 22, color: p.ink),
+            ),
+            Text(
+              savedToday > 0
+                  ? '$savedToday hari ini'
+                  : (savedCount > 0 ? 'buka saku' : 'belum ada'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 10.5, color: p.primary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StageControlButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _StageControlButton({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SakuPalette.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? p.primary : p.bgElevated.withValues(alpha: 0.9),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: active ? p.primary : p.border,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: active ? Colors.white : p.ink,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: active ? Colors.white : p.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FloatingNote extends StatelessWidget {
+  final String symbol;
+  final double progress;
+  final double dx;
+  final Color color;
+
+  const _FloatingNote({
+    required this.symbol,
+    required this.progress,
+    required this.dx,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dy = -progress * 44;
+    final opacity = (1.0 - progress).clamp(0.0, 1.0);
+    return Positioned(
+      left: 66 + dx + math.sin(progress * math.pi * 2) * 5,
+      top: 18 + dy,
+      child: Opacity(
+        opacity: opacity,
+        child: Text(
+          symbol,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StudioTerrariumPainter extends CustomPainter {
   final SakuPalette palette;
 
-  _RoomBackgroundPainter({required this.palette});
+  _StudioTerrariumPainter({required this.palette});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rugPaint = Paint()
-      ..color = palette.card.withValues(alpha: palette.isDark ? 0.65 : 0.85);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(size.width * 0.54, size.height * 0.66),
-        width: size.width * 0.86,
-        height: size.height * 0.36,
-      ),
-      rugPaint,
+    final deskTop = size.height * 0.72;
+    canvas.drawRect(
+      Rect.fromLTWH(0, deskTop, size.width, size.height - deskTop),
+      Paint()
+        ..color = palette.isDark
+            ? const Color(0xFF282D32)
+            : const Color(0xFFE6D9C7),
+    );
+    canvas.drawLine(
+      Offset(0, deskTop),
+      Offset(size.width, deskTop),
+      Paint()
+        ..color = palette.border
+        ..strokeWidth = 1.5,
     );
 
-    final windowRect = Rect.fromLTWH(28, 18, 66, 92);
-    final windowPath = Path()
-      ..moveTo(windowRect.left, windowRect.bottom)
-      ..lineTo(windowRect.left, windowRect.top + 33)
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.width * 0.5, deskTop + 8),
+        width: size.width * 0.82,
+        height: 24,
+      ),
+      Paint()
+        ..color = palette.sageSoft.withValues(alpha: palette.isDark ? 0.55 : 0.75),
+    );
+
+    final archRect = Rect.fromCenter(
+      center: Offset(size.width * 0.5, size.height * 0.34),
+      width: 112,
+      height: 118,
+    );
+    final archPath = Path()
+      ..moveTo(archRect.left, archRect.bottom)
+      ..lineTo(archRect.left, archRect.top + 52)
       ..arcToPoint(
-        Offset(windowRect.right, windowRect.top + 33),
-        radius: const Radius.circular(33),
+        Offset(archRect.right, archRect.top + 52),
+        radius: const Radius.circular(56),
       )
-      ..lineTo(windowRect.right, windowRect.bottom)
+      ..lineTo(archRect.right, archRect.bottom)
       ..close();
 
     canvas.drawPath(
-      windowPath,
+      archPath,
       Paint()
         ..color = palette.isDark
-            ? const Color(0xFF232C38)
-            : const Color(0xFFF3E8D8),
+            ? const Color(0xFF26303D)
+            : const Color(0xFFFBF3E4),
     );
     canvas.drawPath(
-      windowPath,
+      archPath,
       Paint()
         ..color = palette.border
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 4,
+        ..strokeWidth = 3,
     );
-
     canvas.drawCircle(
-      Offset(windowRect.center.dx + 10, windowRect.top + 32),
-      9,
+      Offset(archRect.center.dx + 18, archRect.top + 42),
+      11,
       Paint()
         ..color = palette.isDark
-            ? const Color(0xFFF3DFC1)
-            : const Color(0xFFE6C27D),
+            ? const Color(0xFFF5E3C3)
+            : const Color(0xFFE8B86D),
     );
 
-    final paneLine = Paint()
-      ..color = palette.border
-      ..strokeWidth = 3;
-    canvas.drawLine(
-      Offset(windowRect.center.dx, windowRect.top),
-      Offset(windowRect.center.dx, windowRect.bottom),
-      paneLine,
-    );
-    canvas.drawLine(
-      Offset(windowRect.left, windowRect.center.dy + 4),
-      Offset(windowRect.right, windowRect.center.dy + 4),
-      paneLine,
-    );
-
-    final shelfPaint = Paint()
-      ..color = palette.isDark
-          ? const Color(0xFF5A483A)
-          : const Color(0xFFD5BEAA)
-      ..strokeWidth = 7
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      Offset(size.width * 0.52, 34),
-      Offset(size.width * 0.94, 34),
-      shelfPaint,
-    );
-
-    final potCenter = Offset(size.width * 0.87, 118);
+    final potCenter = Offset(size.width * 0.84, deskTop - 16);
     final potPath = Path()
-      ..moveTo(potCenter.dx - 19, potCenter.dy - 10)
-      ..lineTo(potCenter.dx + 19, potCenter.dy - 10)
-      ..lineTo(potCenter.dx + 14, potCenter.dy + 18)
-      ..lineTo(potCenter.dx - 14, potCenter.dy + 18)
+      ..moveTo(potCenter.dx - 16, potCenter.dy - 10)
+      ..lineTo(potCenter.dx + 16, potCenter.dy - 10)
+      ..lineTo(potCenter.dx + 12, potCenter.dy + 16)
+      ..lineTo(potCenter.dx - 12, potCenter.dy + 16)
       ..close();
     canvas.drawPath(potPath, Paint()..color = palette.primary);
 
-    final stemPaint = Paint()
+    final stem = Paint()
       ..color = palette.sage
-      ..strokeWidth = 2.5
+      ..strokeWidth = 2.4
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(
       Offset(potCenter.dx, potCenter.dy - 10),
-      Offset(potCenter.dx, potCenter.dy - 48),
-      stemPaint,
+      Offset(potCenter.dx, potCenter.dy - 42),
+      stem,
     );
-    final leafPaint = Paint()..color = palette.sage;
+    final leaf = Paint()..color = palette.sage;
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(potCenter.dx - 11, potCenter.dy - 30),
-        width: 17,
-        height: 10,
-      ),
-      leafPaint,
-    );
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(potCenter.dx + 12, potCenter.dy - 38),
-        width: 17,
-        height: 10,
-      ),
-      leafPaint,
+          center: Offset(potCenter.dx - 10, potCenter.dy - 28),
+          width: 15,
+          height: 9),
+      leaf,
     );
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(potCenter.dx + 1, potCenter.dy - 54),
-        width: 12,
-        height: 16,
-      ),
-      leafPaint,
+          center: Offset(potCenter.dx + 10, potCenter.dy - 34),
+          width: 15,
+          height: 9),
+      leaf,
     );
-
-    final notePaint = Paint()
-      ..color = palette.muted.withValues(alpha: 0.45)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    final noteBase = Offset(58, 128);
-    canvas.drawCircle(noteBase, 3.5, notePaint);
-    canvas.drawCircle(noteBase.translate(14, -4), 3.5, notePaint);
-    canvas.drawLine(noteBase.translate(3, 0), noteBase.translate(3, -16), notePaint);
-    canvas.drawLine(
-        noteBase.translate(17, -4), noteBase.translate(17, -20), notePaint);
-    canvas.drawLine(
-        noteBase.translate(3, -16), noteBase.translate(17, -20), notePaint);
   }
 
   @override
-  bool shouldRepaint(covariant _RoomBackgroundPainter oldDelegate) {
+  bool shouldRepaint(covariant _StudioTerrariumPainter oldDelegate) {
     return oldDelegate.palette.isDark != palette.isDark;
   }
 }

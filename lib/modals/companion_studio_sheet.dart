@@ -53,10 +53,10 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
   int _partTab = 0;
 
   static const _shapes = [
-    ('bantalan', 'Bantalan'),
+    ('kantong', 'Kantong'),
     ('kendi', 'Kendi'),
     ('jamur', 'Jamur'),
-    ('batu', 'Batu'),
+    ('kapsul', 'Kapsul'),
     ('lentera', 'Lentera'),
     ('kaktus', 'Kaktus'),
   ];

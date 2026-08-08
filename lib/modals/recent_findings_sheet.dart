@@ -1,4 +1,6 @@
 ﻿import 'package:material_ui/material_ui.dart';
+import 'package:sakulink/modals/bookmark_actions_sheet.dart';
+import 'package:sakulink/models/app_models.dart';
 import 'package:sakulink/state/app_controller.dart';
 import 'package:sakulink/theme/app_theme.dart';
 
@@ -6,178 +8,393 @@ Future<void> showRecentFindingsSheet(
   BuildContext context, {
   required AppController controller,
 }) {
-  return showModalBottomSheet<void>(
+  return showGeneralDialog<void>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (ctx) => _RecentFindingsSheet(controller: controller),
+    barrierDismissible: true,
+    barrierLabel: 'Tutup temuan',
+    barrierColor: Colors.black.withValues(alpha: 0.72),
+    transitionDuration: const Duration(milliseconds: 240),
+    pageBuilder: (ctx, _, _) => _FannedPocketDeckOverlay(controller: controller),
+    transitionBuilder: (ctx, anim, _, child) {
+      final curve = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curve,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.94, end: 1.0).animate(curve),
+          child: child,
+        ),
+      );
+    },
   );
 }
 
-class _RecentFindingsSheet extends StatelessWidget {
+class _FannedPocketDeckOverlay extends StatefulWidget {
   final AppController controller;
 
-  const _RecentFindingsSheet({required this.controller});
+  const _FannedPocketDeckOverlay({required this.controller});
+
+  @override
+  State<_FannedPocketDeckOverlay> createState() =>
+      _FannedPocketDeckOverlayState();
+}
+
+class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
+  final PageController _pageCtrl = PageController();
+  int _pageIndex = 0;
+
+  @override
+  void dispose() {
+    _pageCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
-    final items = controller.recentBookmarks;
+    return AnimatedBuilder(
+      animation: widget.controller,
+      builder: (context, _) {
+        final todayList = widget.controller.todayBookmarks;
+        final items = todayList.isNotEmpty
+            ? todayList
+            : widget.controller.recentBookmarks;
+        final titleLabel =
+            todayList.isNotEmpty ? 'Temuan hari ini' : 'Temuan di kantong';
+        final pageCount = items.isEmpty ? 1 : (items.length / 2).ceil();
+        final startIdx = _pageIndex * 2 + 1;
+        final endIdx = ((_pageIndex + 1) * 2).clamp(0, items.length);
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.72,
-      ),
-      decoration: BoxDecoration(
-        color: p.bg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: p.border,
-                    borderRadius: BorderRadius.circular(2),
+        return Material(
+          color: Colors.transparent,
+          child: SafeArea(
+            child: Column(
+              children: [
+                const Spacer(),
+                if (items.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
+                    child: Container(
+                      padding: const EdgeInsets.all(26),
+                      decoration: BoxDecoration(
+                        color: p.bg,
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: p.border),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.bookmarks_outlined,
+                              size: 38, color: p.primary),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Kantongmu masih lapang',
+                            style: SakuTheme.serif(context, size: 22),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Tempel link di Home agar karaktermu menyimpannya sebagai kartu saku.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 13.5, color: p.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  SizedBox(
+                    height: 256,
+                    child: PageView.builder(
+                      controller: _pageCtrl,
+                      itemCount: pageCount,
+                      onPageChanged: (idx) => setState(() => _pageIndex = idx),
+                      itemBuilder: (ctx, page) {
+                        final leftBm = items[page * 2];
+                        final hasRight = page * 2 + 1 < items.length;
+                        final rightBm = hasRight ? items[page * 2 + 1] : null;
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Transform.rotate(
+                                  angle: hasRight ? -0.035 : 0.0,
+                                  child: _PocketDeckCard(
+                                    bookmark: leftBm,
+                                    onTapCard: () {
+                                      Navigator.of(context).pop();
+                                      showBookmarkActionsSheet(
+                                        context,
+                                        controller: widget.controller,
+                                        bookmark: leftBm,
+                                      );
+                                    },
+                                    onToggleFav: () =>
+                                        widget.controller.toggleFavorite(leftBm),
+                                    onToggleRead: () =>
+                                        widget.controller.toggleRead(leftBm),
+                                  ),
+                                ),
+                                if (rightBm != null) ...[
+                                  const SizedBox(width: 8),
+                                  Transform.rotate(
+                                    angle: 0.035,
+                                    child: _PocketDeckCard(
+                                      bookmark: rightBm,
+                                      onTapCard: () {
+                                        Navigator.of(context).pop();
+                                        showBookmarkActionsSheet(
+                                          context,
+                                          controller: widget.controller,
+                                          bookmark: rightBm,
+                                        );
+                                      },
+                                      onToggleFav: () => widget.controller
+                                          .toggleFavorite(rightBm),
+                                      onToggleRead: () =>
+                                          widget.controller.toggleRead(rightBm),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'DARI KANTONG TEMANMU',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 1.5,
-                            color: p.muted,
+                const SizedBox(height: 18),
+                if (items.length > 2)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < pageCount; i++)
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: _pageIndex == i ? 18 : 7,
+                          height: 7,
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          decoration: BoxDecoration(
+                            color: _pageIndex == i
+                                ? p.primary
+                                : Colors.white.withValues(alpha: 0.4),
+                            borderRadius: BorderRadius.circular(4),
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          items.isEmpty
-                              ? 'Belum ada temuan'
-                              : '${controller.stats.totalSaved} temuan tersimpan',
-                          style: SakuTheme.serif(context, size: 28),
-                        ),
-                      ],
+                    ],
+                  ),
+                const Spacer(),
+                Container(
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+                  decoration: BoxDecoration(
+                    color: p.isDark
+                        ? const Color(0xFF23272B).withValues(alpha: 0.96)
+                        : const Color(0xFF2D2722).withValues(alpha: 0.95),
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.14),
                     ),
                   ),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: p.card,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(Icons.close_rounded, color: p.ink),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              if (items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Column(
+                  child: Row(
                     children: [
-                      Icon(
-                        Icons.bookmark_border_rounded,
-                        size: 36,
-                        color: p.muted,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              titleLabel,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              items.isEmpty
+                                  ? '0 temuan'
+                                  : '$startIdx–$endIdx dari ${items.length}',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.white.withValues(alpha: 0.72),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Kantongnya masih lapang.',
-                        textAlign: TextAlign.center,
-                        style: SakuTheme.serif(context, size: 24),
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          widget.controller.setTab(1);
+                        },
+                        icon: const Icon(
+                          Icons.north_east_rounded,
+                          size: 16,
+                          color: Color(0xFFE79575),
+                        ),
+                        label: const Text(
+                          'Rak',
+                          style: TextStyle(
+                            color: Color(0xFFE79575),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Tempel satu link menarik. Temanmu akan menjaganya di sini.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 14, color: p.muted),
+                      const SizedBox(width: 4),
+                      GestureDetector(
+                        onTap: () => Navigator.of(context).pop(),
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                )
-              else
-                Flexible(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (ctx, i) {
-                      final bm = items[i];
-                      return ListTile(
-                        tileColor: p.card,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          side: BorderSide(color: p.border),
-                        ),
-                        leading: Icon(Icons.link_rounded, color: p.primary),
-                        title: Text(
-                          bm.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: p.ink,
-                          ),
-                        ),
-                        subtitle: Text(
-                          bm.domain,
-                          style: TextStyle(fontSize: 12.5, color: p.muted),
-                        ),
-                        trailing: Icon(
-                          Icons.north_east_rounded,
-                          size: 18,
-                          color: p.muted,
-                        ),
-                        onTap: () => controller.platform.openUrl(bm.url),
-                      );
-                    },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _PocketDeckCard extends StatelessWidget {
+  final Bookmark bookmark;
+  final VoidCallback onTapCard;
+  final VoidCallback onToggleFav;
+  final VoidCallback onToggleRead;
+
+  const _PocketDeckCard({
+    required this.bookmark,
+    required this.onTapCard,
+    required this.onToggleFav,
+    required this.onToggleRead,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SakuPalette.of(context);
+    return GestureDetector(
+      onTap: onTapCard,
+      child: Container(
+        width: 158,
+        height: 214,
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF6EFE5),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFDFD3C3)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.28),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: onToggleFav,
+                  child: Icon(
+                    bookmark.isFavorite
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    size: 20,
+                    color: bookmark.isFavorite
+                        ? p.primary
+                        : const Color(0xFF4B433C),
                   ),
                 ),
-              const SizedBox(height: 18),
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  controller.setTab(1);
-                },
-                iconAlignment: IconAlignment.end,
-                icon: const Icon(Icons.north_east_rounded, size: 18),
-                label: const Text(
-                  'Lihat di Saved',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: p.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(28),
+                const Spacer(),
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: bookmark.isRead ? p.sage : p.primary,
+                    shape: BoxShape.circle,
                   ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              bookmark.domain,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                color: Color(0xFF6B6158),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Expanded(
+              child: Text(
+                bookmark.title,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'serif',
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF231E1A),
+                  height: 1.2,
                 ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 24,
+                  child: Column(
+                    children: [
+                      Container(height: 2, color: const Color(0xFFD5C8B8)),
+                      const SizedBox(height: 3),
+                      Container(height: 2, color: const Color(0xFFD5C8B8)),
+                      const SizedBox(height: 3),
+                      Container(height: 2, color: const Color(0xFFD5C8B8)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: onToggleRead,
+                    child: Text(
+                      bookmark.isRead ? 'Sudah dibaca' : 'Untuk nanti',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: bookmark.isRead
+                            ? p.sage
+                            : const Color(0xFF6B6158),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

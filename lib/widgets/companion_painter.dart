@@ -80,6 +80,9 @@ class CompanionWidget extends StatelessWidget {
   final CompanionMood mood;
   final bool showPocketShadow;
   final bool peeking;
+  final double mouthOpen;
+  final double armWave;
+  final double stepPhase;
 
   const CompanionWidget({
     super.key,
@@ -88,6 +91,9 @@ class CompanionWidget extends StatelessWidget {
     this.mood = CompanionMood.idle,
     this.showPocketShadow = true,
     this.peeking = false,
+    this.mouthOpen = 0.0,
+    this.armWave = 0.0,
+    this.stepPhase = 0.0,
   });
 
   @override
@@ -101,6 +107,9 @@ class CompanionWidget extends StatelessWidget {
           mood: mood,
           showPocketShadow: showPocketShadow,
           peeking: peeking,
+          mouthOpen: mouthOpen,
+          armWave: armWave,
+          stepPhase: stepPhase,
         ),
       ),
     );
@@ -112,12 +121,18 @@ class CompanionPainter extends CustomPainter {
   final CompanionMood mood;
   final bool showPocketShadow;
   final bool peeking;
+  final double mouthOpen;
+  final double armWave;
+  final double stepPhase;
 
   CompanionPainter({
     required this.config,
     required this.mood,
     required this.showPocketShadow,
     required this.peeking,
+    required this.mouthOpen,
+    required this.armWave,
+    required this.stepPhase,
   });
 
   @override
@@ -126,31 +141,35 @@ class CompanionPainter extends CustomPainter {
     final h = size.height;
     final palette = CompanionPalette.fromId(config.colorId);
 
-    final baseY = peeking ? h * 0.94 : h * 0.84;
-    final bodyW = w * 0.68;
+    final baseY = peeking ? h * 0.96 : h * 0.84;
+    final bodyW = w * 0.62;
     final bodyH = peeking ? h * 0.72 : h * 0.56;
     final cx = w * 0.5;
 
     if (showPocketShadow && !peeking) {
-      final holePaint = Paint()
-        ..color = const Color(0xFF171310).withValues(alpha: 0.85);
+      final shadowPaint = Paint()
+        ..color = palette.shadow.withValues(alpha: 0.24);
       canvas.drawOval(
         Rect.fromCenter(
-          center: Offset(cx, baseY + h * 0.015),
-          width: w * 0.84,
-          height: h * 0.13,
+          center: Offset(cx, baseY + h * 0.055),
+          width: w * 0.68,
+          height: h * 0.1,
         ),
-        holePaint,
+        shadowPaint,
       );
     }
 
-    final jumpOffset = mood == CompanionMood.surprised ? -h * 0.09 : 0.0;
     final bodyRect = Rect.fromLTWH(
       cx - bodyW / 2,
-      baseY - bodyH + jumpOffset,
+      baseY - bodyH,
       bodyW,
       bodyH,
     );
+
+    if (!peeking) {
+      _paintFeet(canvas, bodyRect, palette, w);
+      _paintArms(canvas, bodyRect, palette, w);
+    }
 
     final path = _buildBodyPath(bodyRect, config.bodyShape);
 
@@ -163,7 +182,7 @@ class CompanionPainter extends CustomPainter {
           palette.base,
           palette.shadow,
         ],
-        stops: const [0.0, 0.56, 1.0],
+        stops: const [0.0, 0.58, 1.0],
       ).createShader(bodyRect);
 
     canvas.save();
@@ -175,46 +194,155 @@ class CompanionPainter extends CustomPainter {
     final rimPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * 0.014
-      ..color = Colors.white.withValues(alpha: 0.22);
+      ..color = Colors.white.withValues(alpha: 0.24);
     canvas.drawPath(path, rimPaint);
 
+    if (!peeking) {
+      _paintBellyPocket(canvas, bodyRect, palette, w);
+    }
     _paintAccessory(canvas, bodyRect, config.accessory, palette, w);
     _paintFace(canvas, bodyRect, config.eyeStyle, mood, palette, w);
+  }
+
+  void _paintFeet(
+    Canvas canvas,
+    Rect r,
+    CompanionPalette palette,
+    double w,
+  ) {
+    final footPaint = Paint()..color = palette.shadow;
+    final leftLift = math.max(0.0, math.sin(stepPhase)) * w * 0.04;
+    final rightLift = math.max(0.0, -math.sin(stepPhase)) * w * 0.04;
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(r.center.dx - r.width * 0.22, r.bottom + w * 0.02 - leftLift),
+        width: w * 0.14,
+        height: w * 0.085,
+      ),
+      footPaint,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(r.center.dx + r.width * 0.22, r.bottom + w * 0.02 - rightLift),
+        width: w * 0.14,
+        height: w * 0.085,
+      ),
+      footPaint,
+    );
+  }
+
+  void _paintArms(
+    Canvas canvas,
+    Rect r,
+    CompanionPalette palette,
+    double w,
+  ) {
+    final armPaint = Paint()..color = palette.base;
+    final waveOffset = armWave * w * 0.08;
+
+    canvas.save();
+    canvas.translate(r.left + w * 0.03, r.top + r.height * 0.56);
+    canvas.rotate(0.45 - armWave * 0.55);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(-w * 0.11, -w * 0.035 - waveOffset * 0.2, w * 0.13, w * 0.07),
+        Radius.circular(w * 0.04),
+      ),
+      armPaint,
+    );
+    canvas.restore();
+
+    canvas.save();
+    canvas.translate(r.right - w * 0.03, r.top + r.height * 0.56);
+    canvas.rotate(-0.45 + armWave * 0.55);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(-w * 0.02, -w * 0.035 - waveOffset * 0.2, w * 0.13, w * 0.07),
+        Radius.circular(w * 0.04),
+      ),
+      armPaint,
+    );
+    canvas.restore();
+  }
+
+  void _paintBellyPocket(
+    Canvas canvas,
+    Rect r,
+    CompanionPalette palette,
+    double w,
+  ) {
+    final pocketW = r.width * 0.44;
+    final pocketH = r.height * 0.24;
+    final px = r.center.dx - pocketW / 2;
+    final py = r.bottom - pocketH - r.height * 0.06;
+
+    final bookmarkRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(r.center.dx + pocketW * 0.06, py - pocketH * 0.24, pocketW * 0.24, pocketH * 0.48),
+      Radius.circular(w * 0.015),
+    );
+    canvas.drawRRect(
+      bookmarkRect,
+      Paint()..color = const Color(0xFFFDF8F0),
+    );
+
+    final pocketPath = Path()
+      ..moveTo(px, py)
+      ..lineTo(px + pocketW, py)
+      ..lineTo(px + pocketW, py + pocketH * 0.45)
+      ..quadraticBezierTo(
+        r.center.dx,
+        py + pocketH * 1.15,
+        px,
+        py + pocketH * 0.45,
+      )
+      ..close();
+
+    canvas.drawPath(
+      pocketPath,
+      Paint()..color = palette.accent,
+    );
+    canvas.drawPath(
+      pocketPath,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.01,
+    );
   }
 
   Path _buildBodyPath(Rect r, String shape) {
     final p = Path();
     switch (shape) {
       case 'kendi':
-        p.moveTo(r.left + r.width * 0.22, r.bottom);
+        p.moveTo(r.left + r.width * 0.2, r.bottom);
         p.cubicTo(
           r.left - r.width * 0.06,
-          r.bottom - r.height * 0.32,
+          r.bottom - r.height * 0.34,
           r.left + r.width * 0.08,
           r.top + r.height * 0.22,
           r.left + r.width * 0.28,
-          r.top + r.height * 0.14,
+          r.top + r.height * 0.12,
         );
         p.quadraticBezierTo(
           r.center.dx,
-          r.top - r.height * 0.06,
+          r.top - r.height * 0.04,
           r.right - r.width * 0.28,
-          r.top + r.height * 0.14,
+          r.top + r.height * 0.12,
         );
         p.cubicTo(
           r.right - r.width * 0.08,
           r.top + r.height * 0.22,
           r.right + r.width * 0.06,
-          r.bottom - r.height * 0.32,
-          r.right - r.width * 0.22,
+          r.bottom - r.height * 0.34,
+          r.right - r.width * 0.2,
           r.bottom,
         );
         p.close();
         return p;
 
       case 'jamur':
-        p.moveTo(r.left + r.width * 0.24, r.bottom);
-        p.lineTo(r.left + r.width * 0.22, r.top + r.height * 0.56);
+        p.moveTo(r.left + r.width * 0.22, r.bottom);
+        p.lineTo(r.left + r.width * 0.2, r.top + r.height * 0.56);
         p.quadraticBezierTo(
           r.left - r.width * 0.04,
           r.top + r.height * 0.54,
@@ -232,55 +360,41 @@ class CompanionPainter extends CustomPainter {
         p.quadraticBezierTo(
           r.right + r.width * 0.04,
           r.top + r.height * 0.54,
-          r.right - r.width * 0.22,
+          r.right - r.width * 0.2,
           r.top + r.height * 0.56,
         );
-        p.lineTo(r.right - r.width * 0.24, r.bottom);
+        p.lineTo(r.right - r.width * 0.22, r.bottom);
         p.close();
         return p;
 
+      case 'kapsul':
       case 'batu':
-        p.moveTo(r.left + r.width * 0.08, r.bottom);
-        p.cubicTo(
-          r.left - r.width * 0.04,
-          r.top + r.height * 0.52,
-          r.left + r.width * 0.12,
-          r.top + r.height * 0.06,
-          r.center.dx - r.width * 0.08,
-          r.top + r.height * 0.06,
-        );
-        p.cubicTo(
-          r.right - r.width * 0.14,
-          r.top + r.height * 0.02,
-          r.right + r.width * 0.05,
-          r.top + r.height * 0.45,
-          r.right - r.width * 0.08,
-          r.bottom,
-        );
-        p.close();
-        return p;
+        return Path()
+          ..addRRect(
+            RRect.fromRectAndRadius(r, Radius.circular(r.width * 0.46)),
+          );
 
       case 'lentera':
         p.moveTo(r.left + r.width * 0.16, r.bottom);
         p.cubicTo(
-          r.left - r.width * 0.06,
-          r.bottom - r.height * 0.22,
+          r.left - r.width * 0.05,
+          r.bottom - r.height * 0.24,
           r.left + r.width * 0.04,
-          r.top + r.height * 0.24,
+          r.top + r.height * 0.22,
           r.left + r.width * 0.24,
-          r.top + r.height * 0.12,
+          r.top + r.height * 0.1,
         );
         p.quadraticBezierTo(
           r.center.dx,
-          r.top - r.height * 0.08,
+          r.top - r.height * 0.06,
           r.right - r.width * 0.24,
-          r.top + r.height * 0.12,
+          r.top + r.height * 0.1,
         );
         p.cubicTo(
           r.right - r.width * 0.04,
-          r.top + r.height * 0.24,
-          r.right + r.width * 0.06,
-          r.bottom - r.height * 0.22,
+          r.top + r.height * 0.22,
+          r.right + r.width * 0.05,
+          r.bottom - r.height * 0.24,
           r.right - r.width * 0.16,
           r.bottom,
         );
@@ -288,9 +402,9 @@ class CompanionPainter extends CustomPainter {
         return p;
 
       case 'kaktus':
-        p.moveTo(r.left + r.width * 0.16, r.bottom);
+        p.moveTo(r.left + r.width * 0.14, r.bottom);
         p.cubicTo(
-          r.left + r.width * 0.04,
+          r.left + r.width * 0.02,
           r.top + r.height * 0.24,
           r.left + r.width * 0.2,
           r.top,
@@ -300,45 +414,38 @@ class CompanionPainter extends CustomPainter {
         p.cubicTo(
           r.right - r.width * 0.2,
           r.top,
-          r.right - r.width * 0.04,
+          r.right - r.width * 0.02,
           r.top + r.height * 0.24,
-          r.right - r.width * 0.16,
+          r.right - r.width * 0.14,
           r.bottom,
         );
         p.close();
         return p;
 
+      case 'kantong':
       case 'bantalan':
       default:
-        p.moveTo(r.left + r.width * 0.1, r.bottom);
-        p.quadraticBezierTo(
-          r.left - r.width * 0.04,
-          r.top + r.height * 0.65,
+        p.moveTo(r.left + r.width * 0.14, r.bottom);
+        p.cubicTo(
+          r.left - r.width * 0.02,
+          r.bottom - r.height * 0.12,
           r.left + r.width * 0.04,
-          r.top + r.height * 0.42,
-        );
-        p.quadraticBezierTo(
-          r.left + r.width * 0.04,
-          r.top + r.height * 0.18,
-          r.left + r.width * 0.26,
-          r.top + r.height * 0.14,
+          r.top + r.height * 0.16,
+          r.left + r.width * 0.22,
+          r.top + r.height * 0.07,
         );
         p.quadraticBezierTo(
           r.center.dx,
-          r.top - r.height * 0.08,
-          r.right - r.width * 0.26,
-          r.top + r.height * 0.14,
+          r.top - r.height * 0.06,
+          r.right - r.width * 0.22,
+          r.top + r.height * 0.07,
         );
-        p.quadraticBezierTo(
+        p.cubicTo(
           r.right - r.width * 0.04,
-          r.top + r.height * 0.18,
-          r.right - r.width * 0.04,
-          r.top + r.height * 0.42,
-        );
-        p.quadraticBezierTo(
-          r.right + r.width * 0.04,
-          r.top + r.height * 0.65,
-          r.right - r.width * 0.1,
+          r.top + r.height * 0.16,
+          r.right + r.width * 0.02,
+          r.bottom - r.height * 0.12,
+          r.right - r.width * 0.14,
           r.bottom,
         );
         p.close();
@@ -356,11 +463,11 @@ class CompanionPainter extends CustomPainter {
 
     if (textureId == 'tanah_liat') {
       final dotPaint = Paint()
-        ..color = palette.shadow.withValues(alpha: 0.18);
+        ..color = palette.shadow.withValues(alpha: 0.16);
       final lightPaint = Paint()
         ..color = Colors.white.withValues(alpha: 0.14);
       final rand = math.Random(17);
-      for (int i = 0; i < 48; i++) {
+      for (int i = 0; i < 42; i++) {
         final dx = r.left + rand.nextDouble() * r.width;
         final dy = r.top + rand.nextDouble() * r.height;
         final rad = r.width * (0.012 + rand.nextDouble() * 0.014);
@@ -371,7 +478,7 @@ class CompanionPainter extends CustomPainter {
 
     if (textureId == 'kanvas') {
       final linePaint = Paint()
-        ..color = palette.shadow.withValues(alpha: 0.14)
+        ..color = palette.shadow.withValues(alpha: 0.13)
         ..strokeWidth = r.width * 0.012;
       final step = r.width * 0.1;
       for (double x = r.left; x < r.right; x += step) {
@@ -385,12 +492,12 @@ class CompanionPainter extends CustomPainter {
 
     if (textureId == 'terrazzo') {
       final chips = [
-        palette.accent.withValues(alpha: 0.48),
+        palette.accent.withValues(alpha: 0.45),
         const Color(0xFFFAF5EE).withValues(alpha: 0.55),
         palette.shadow.withValues(alpha: 0.35),
       ];
       final rand = math.Random(91);
-      for (int i = 0; i < 18; i++) {
+      for (int i = 0; i < 16; i++) {
         final dx = r.left + r.width * (0.12 + rand.nextDouble() * 0.76);
         final dy = r.top + r.height * (0.12 + rand.nextDouble() * 0.76);
         final sz = r.width * (0.032 + rand.nextDouble() * 0.025);
@@ -427,14 +534,14 @@ class CompanionPainter extends CustomPainter {
         for (int i = 0; i < 5; i++) {
           final angle = i * (2 * math.pi / 5);
           final pPos = Offset(
-            center.dx + math.cos(angle) * w * 0.062,
-            center.dy + math.sin(angle) * w * 0.062,
+            center.dx + math.cos(angle) * w * 0.06,
+            center.dy + math.sin(angle) * w * 0.06,
           );
-          canvas.drawCircle(pPos, w * 0.044, petalPaint);
+          canvas.drawCircle(pPos, w * 0.042, petalPaint);
         }
         canvas.drawCircle(
           center,
-          w * 0.036,
+          w * 0.034,
           Paint()..color = const Color(0xFFF3C668),
         );
         break;
@@ -443,8 +550,8 @@ class CompanionPainter extends CustomPainter {
         final beretPaint = Paint()..color = const Color(0xFFC96846);
         final beretRect = Rect.fromCenter(
           center: top.translate(w * 0.04, r.height * 0.02),
-          width: w * 0.42,
-          height: w * 0.16,
+          width: w * 0.4,
+          height: w * 0.15,
         );
         canvas.drawOval(beretRect, beretPaint);
         canvas.drawLine(
@@ -459,13 +566,13 @@ class CompanionPainter extends CustomPainter {
 
       case 'mahkota':
         final crownPath = Path()
-          ..moveTo(top.dx - w * 0.16, top.dy + w * 0.04)
-          ..lineTo(top.dx - w * 0.13, top.dy - w * 0.12)
+          ..moveTo(top.dx - w * 0.15, top.dy + w * 0.04)
+          ..lineTo(top.dx - w * 0.12, top.dy - w * 0.12)
           ..lineTo(top.dx - w * 0.04, top.dy - w * 0.03)
-          ..lineTo(top.dx, top.dy - w * 0.16)
+          ..lineTo(top.dx, top.dy - w * 0.15)
           ..lineTo(top.dx + w * 0.04, top.dy - w * 0.03)
-          ..lineTo(top.dx + w * 0.13, top.dy - w * 0.12)
-          ..lineTo(top.dx + w * 0.16, top.dy + w * 0.04)
+          ..lineTo(top.dx + w * 0.12, top.dy - w * 0.12)
+          ..lineTo(top.dx + w * 0.15, top.dy + w * 0.04)
           ..close();
         canvas.drawPath(
           crownPath,
@@ -478,13 +585,13 @@ class CompanionPainter extends CustomPainter {
           ..color = palette.shadow
           ..strokeWidth = w * 0.02
           ..strokeCap = StrokeCap.round;
-        final leftTip = top.translate(-w * 0.14, -r.height * 0.22);
-        final rightTip = top.translate(w * 0.14, -r.height * 0.22);
-        canvas.drawLine(top.translate(-w * 0.08, w * 0.02), leftTip, stalkPaint);
-        canvas.drawLine(top.translate(w * 0.08, w * 0.02), rightTip, stalkPaint);
+        final leftTip = top.translate(-w * 0.13, -r.height * 0.2);
+        final rightTip = top.translate(w * 0.13, -r.height * 0.2);
+        canvas.drawLine(top.translate(-w * 0.07, w * 0.02), leftTip, stalkPaint);
+        canvas.drawLine(top.translate(w * 0.07, w * 0.02), rightTip, stalkPaint);
         final bulb = Paint()..color = palette.accent;
-        canvas.drawCircle(leftTip, w * 0.038, bulb);
-        canvas.drawCircle(rightTip, w * 0.038, bulb);
+        canvas.drawCircle(leftTip, w * 0.036, bulb);
+        canvas.drawCircle(rightTip, w * 0.036, bulb);
         break;
 
       case 'kacamata':
@@ -496,7 +603,7 @@ class CompanionPainter extends CustomPainter {
           ..color = const Color(0xFF4F6B51)
           ..strokeWidth = w * 0.022
           ..strokeCap = StrokeCap.round;
-        final tip = top.translate(0, -r.height * 0.22);
+        final tip = top.translate(0, -r.height * 0.2);
         canvas.drawLine(top.translate(0, r.height * 0.04), tip, stem);
         final leafPaint = Paint()..color = const Color(0xFF6B8E6E);
         canvas.save();
@@ -504,14 +611,14 @@ class CompanionPainter extends CustomPainter {
         canvas.save();
         canvas.rotate(-0.55);
         canvas.drawOval(
-          Rect.fromLTWH(-w * 0.13, -w * 0.05, w * 0.13, w * 0.07),
+          Rect.fromLTWH(-w * 0.12, -w * 0.045, w * 0.12, w * 0.065),
           leafPaint,
         );
         canvas.restore();
         canvas.save();
         canvas.rotate(0.45);
         canvas.drawOval(
-          Rect.fromLTWH(0, -w * 0.055, w * 0.14, w * 0.075),
+          Rect.fromLTWH(0, -w * 0.05, w * 0.13, w * 0.07),
           leafPaint,
         );
         canvas.restore();
@@ -528,34 +635,36 @@ class CompanionPainter extends CustomPainter {
     CompanionPalette palette,
     double w,
   ) {
-    final eyeY = r.top + r.height * 0.6;
-    final eyeDx = r.width * 0.16;
+    final eyeY = r.top + r.height * 0.44;
+    final eyeDx = r.width * 0.17;
     final leftEye = Offset(r.center.dx - eyeDx, eyeY);
     final rightEye = Offset(r.center.dx + eyeDx, eyeY);
 
     final cheekPaint = Paint()..color = palette.cheek.withValues(alpha: 0.72);
     canvas.drawOval(
       Rect.fromCenter(
-        center: leftEye.translate(-w * 0.06, w * 0.07),
-        width: w * 0.1,
-        height: w * 0.055,
+        center: leftEye.translate(-w * 0.05, w * 0.065),
+        width: w * 0.09,
+        height: w * 0.05,
       ),
       cheekPaint,
     );
     canvas.drawOval(
       Rect.fromCenter(
-        center: rightEye.translate(w * 0.06, w * 0.07),
-        width: w * 0.1,
-        height: w * 0.055,
+        center: rightEye.translate(w * 0.05, w * 0.065),
+        width: w * 0.09,
+        height: w * 0.05,
       ),
       cheekPaint,
     );
 
     final effectiveEye = mood == CompanionMood.sleeping
         ? 'sleeping'
-        : mood == CompanionMood.happy
+        : (mood == CompanionMood.happy || mood == CompanionMood.dancing)
             ? 'ceria'
-            : eyeStyle;
+            : mood == CompanionMood.confused
+                ? 'mengantuk'
+                : eyeStyle;
 
     final darkInk = const Color(0xFF231E1A);
     switch (effectiveEye) {
@@ -563,11 +672,11 @@ class CompanionPainter extends CustomPainter {
         final p = Paint()
           ..color = darkInk
           ..style = PaintingStyle.stroke
-          ..strokeWidth = w * 0.022
+          ..strokeWidth = w * 0.02
           ..strokeCap = StrokeCap.round;
         for (final pos in [leftEye, rightEye]) {
           canvas.drawArc(
-            Rect.fromCenter(center: pos, width: w * 0.09, height: w * 0.06),
+            Rect.fromCenter(center: pos, width: w * 0.08, height: w * 0.055),
             0.2,
             math.pi - 0.4,
             false,
@@ -580,14 +689,14 @@ class CompanionPainter extends CustomPainter {
         final p = Paint()
           ..color = darkInk
           ..style = PaintingStyle.stroke
-          ..strokeWidth = w * 0.022
+          ..strokeWidth = w * 0.02
           ..strokeCap = StrokeCap.round;
         for (final pos in [leftEye, rightEye]) {
           canvas.drawArc(
             Rect.fromCenter(
-                center: pos.translate(0, w * 0.02),
-                width: w * 0.09,
-                height: w * 0.07),
+                center: pos.translate(0, w * 0.015),
+                width: w * 0.08,
+                height: w * 0.065),
             math.pi + 0.25,
             math.pi - 0.5,
             false,
@@ -602,17 +711,17 @@ class CompanionPainter extends CustomPainter {
           ..color = palette.base
           ..style = PaintingStyle.fill;
         for (final pos in [leftEye, rightEye]) {
-          canvas.drawCircle(pos, w * 0.042, fill);
+          canvas.drawCircle(pos, w * 0.038, fill);
           canvas.drawRect(
-            Rect.fromLTWH(pos.dx - w * 0.05, pos.dy - w * 0.05, w * 0.1, w * 0.045),
+            Rect.fromLTWH(pos.dx - w * 0.045, pos.dy - w * 0.045, w * 0.09, w * 0.04),
             lid,
           );
           canvas.drawLine(
-            pos.translate(-w * 0.045, -w * 0.005),
-            pos.translate(w * 0.045, -w * 0.005),
+            pos.translate(-w * 0.04, -w * 0.005),
+            pos.translate(w * 0.04, -w * 0.005),
             Paint()
               ..color = darkInk
-              ..strokeWidth = w * 0.018
+              ..strokeWidth = w * 0.016
               ..strokeCap = StrokeCap.round,
           );
         }
@@ -622,43 +731,43 @@ class CompanionPainter extends CustomPainter {
         final starPaint = Paint()..color = const Color(0xFF26211D);
         final shine = Paint()..color = const Color(0xFFFFF5DF);
         for (final pos in [leftEye, rightEye]) {
-          canvas.drawCircle(pos, w * 0.046, starPaint);
+          canvas.drawCircle(pos, w * 0.042, starPaint);
           final sp = Path()
-            ..moveTo(pos.dx, pos.dy - w * 0.03)
+            ..moveTo(pos.dx, pos.dy - w * 0.028)
             ..lineTo(pos.dx + w * 0.01, pos.dy - w * 0.01)
-            ..lineTo(pos.dx + w * 0.03, pos.dy)
+            ..lineTo(pos.dx + w * 0.028, pos.dy)
             ..lineTo(pos.dx + w * 0.01, pos.dy + w * 0.01)
-            ..lineTo(pos.dx, pos.dy + w * 0.03)
+            ..lineTo(pos.dx, pos.dy + w * 0.028)
             ..lineTo(pos.dx - w * 0.01, pos.dy + w * 0.01)
-            ..lineTo(pos.dx - w * 0.03, pos.dy)
+            ..lineTo(pos.dx - w * 0.028, pos.dy)
             ..lineTo(pos.dx - w * 0.01, pos.dy - w * 0.01)
             ..close();
           canvas.drawPath(sp, shine);
         }
         break;
 
-      case 'berbinar':
-        final fill = Paint()..color = darkInk;
-        final white = Paint()..color = Colors.white;
-        for (final pos in [leftEye, rightEye]) {
-          canvas.drawCircle(pos, w * 0.045, fill);
-          canvas.drawCircle(pos.translate(-w * 0.014, -w * 0.015), w * 0.015, white);
-          canvas.drawCircle(pos.translate(w * 0.014, w * 0.014), w * 0.008, white);
-        }
-        break;
-
       case 'kancing':
-      default:
         final btnPaint = Paint()..color = const Color(0xFF2C2621);
         final stitch = Paint()
           ..color = const Color(0xFFF3ECE2)
-          ..strokeWidth = w * 0.013
+          ..strokeWidth = w * 0.012
           ..strokeCap = StrokeCap.round;
         for (final pos in [leftEye, rightEye]) {
-          canvas.drawCircle(pos, w * 0.048, btnPaint);
-          final s = w * 0.018;
+          canvas.drawCircle(pos, w * 0.042, btnPaint);
+          final s = w * 0.016;
           canvas.drawLine(pos.translate(-s, -s), pos.translate(s, s), stitch);
           canvas.drawLine(pos.translate(s, -s), pos.translate(-s, s), stitch);
+        }
+        break;
+
+      case 'berbinar':
+      default:
+        final fill = Paint()..color = darkInk;
+        final white = Paint()..color = Colors.white;
+        for (final pos in [leftEye, rightEye]) {
+          canvas.drawCircle(pos, w * 0.042, fill);
+          canvas.drawCircle(pos.translate(-w * 0.013, -w * 0.014), w * 0.014, white);
+          canvas.drawCircle(pos.translate(w * 0.013, w * 0.013), w * 0.007, white);
         }
         break;
     }
@@ -667,46 +776,75 @@ class CompanionPainter extends CustomPainter {
       final glassPaint = Paint()
         ..color = const Color(0xFF3E352E)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.016;
-      canvas.drawCircle(leftEye, w * 0.075, glassPaint);
-      canvas.drawCircle(rightEye, w * 0.075, glassPaint);
+        ..strokeWidth = w * 0.015;
+      canvas.drawCircle(leftEye, w * 0.068, glassPaint);
+      canvas.drawCircle(rightEye, w * 0.068, glassPaint);
       canvas.drawLine(
-        leftEye.translate(w * 0.075, 0),
-        rightEye.translate(-w * 0.075, 0),
+        leftEye.translate(w * 0.068, 0),
+        rightEye.translate(-w * 0.068, 0),
         glassPaint,
       );
     }
 
-    final mouthCenter = Offset(r.center.dx, eyeY + w * 0.072);
-    if (mood == CompanionMood.surprised) {
+    final mouthCenter = Offset(r.center.dx, eyeY + w * 0.062);
+    final openAmt = mood == CompanionMood.eating
+        ? math.max(0.55, mouthOpen)
+        : 0.0;
+
+    if (openAmt > 0.1) {
+      final mw = w * (0.08 + openAmt * 0.05);
+      final mh = w * (0.06 + openAmt * 0.08);
       canvas.drawOval(
-        Rect.fromCenter(center: mouthCenter, width: w * 0.1, height: w * 0.11),
+        Rect.fromCenter(center: mouthCenter, width: mw, height: mh),
         Paint()..color = const Color(0xFF231E1A),
       );
       canvas.drawOval(
         Rect.fromCenter(
-          center: mouthCenter.translate(0, w * 0.025),
-          width: w * 0.055,
-          height: w * 0.036,
+          center: mouthCenter.translate(0, mh * 0.24),
+          width: mw * 0.56,
+          height: mh * 0.36,
         ),
         Paint()..color = const Color(0xFFE7897B),
+      );
+    } else if (mood == CompanionMood.confused) {
+      final wave = Path()
+        ..moveTo(mouthCenter.dx - w * 0.045, mouthCenter.dy)
+        ..quadraticBezierTo(
+          mouthCenter.dx - w * 0.02,
+          mouthCenter.dy - w * 0.022,
+          mouthCenter.dx,
+          mouthCenter.dy,
+        )
+        ..quadraticBezierTo(
+          mouthCenter.dx + w * 0.02,
+          mouthCenter.dy + w * 0.022,
+          mouthCenter.dx + w * 0.045,
+          mouthCenter.dy,
+        );
+      canvas.drawPath(
+        wave,
+        Paint()
+          ..color = darkInk
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.018
+          ..strokeCap = StrokeCap.round,
       );
     } else if (mood == CompanionMood.sleeping) {
       canvas.drawCircle(
         mouthCenter,
-        w * 0.026,
-        Paint()..color = const Color(0xFF231E1A),
+        w * 0.022,
+        Paint()..color = darkInk,
       );
     } else {
       canvas.drawArc(
-        Rect.fromCenter(center: mouthCenter, width: w * 0.09, height: w * 0.06),
+        Rect.fromCenter(center: mouthCenter, width: w * 0.08, height: w * 0.055),
         0.15,
         math.pi - 0.3,
         false,
         Paint()
-          ..color = const Color(0xFF231E1A)
+          ..color = darkInk
           ..style = PaintingStyle.stroke
-          ..strokeWidth = w * 0.02
+          ..strokeWidth = w * 0.018
           ..strokeCap = StrokeCap.round,
       );
     }
@@ -717,6 +855,9 @@ class CompanionPainter extends CustomPainter {
     return oldDelegate.config != config ||
         oldDelegate.mood != mood ||
         oldDelegate.showPocketShadow != showPocketShadow ||
-        oldDelegate.peeking != peeking;
+        oldDelegate.peeking != peeking ||
+        oldDelegate.mouthOpen != mouthOpen ||
+        oldDelegate.armWave != armWave ||
+        oldDelegate.stepPhase != stepPhase;
   }
 }
