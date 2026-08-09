@@ -19,50 +19,63 @@ class MeScreen extends StatelessWidget {
       child: Column(
         children: [
           const EditorialHeader(),
-          const SizedBox(height: 18),
-          CompanionWidget(
-            config: controller.companion.current,
-            size: 136,
-            mood: CompanionMood.idle,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Ringkasanmu',
-            style: SakuTheme.serif(context, size: 32),
-          ),
-          const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _StatTile(
-                    value: '${stats.totalSaved}',
-                    label: 'Tersimpan',
-                    onTap: () => controller.jumpToSavedFilter(scope: 'all'),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+              decoration: BoxDecoration(
+                color: p.card,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: p.border),
+              ),
+              child: Column(
+                children: [
+                  CompanionWidget(
+                    config: controller.companion.current,
+                    size: 124,
+                    mood: CompanionMood.idle,
                   ),
-                ),
-                Expanded(
-                  child: _StatTile(
-                    value: '${stats.favorites}',
-                    label: 'Favorit',
-                    onTap: () => controller.jumpToSavedFilter(
-                      scope: 'all',
-                      status: 'favorite',
-                    ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Ringkasanmu',
+                    style: SakuTheme.serif(context, size: 30),
                   ),
-                ),
-                Expanded(
-                  child: _StatTile(
-                    value: '${stats.collections}',
-                    label: 'Koleksi',
-                    onTap: () => controller.jumpToSavedFilter(scope: 'all'),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _StatTile(
+                          value: '${stats.totalSaved}',
+                          label: 'Tersimpan',
+                          onTap: () =>
+                              controller.jumpToSavedFilter(scope: 'all'),
+                        ),
+                      ),
+                      Expanded(
+                        child: _StatTile(
+                          value: '${stats.favorites}',
+                          label: 'Favorit',
+                          onTap: () => controller.jumpToSavedFilter(
+                            scope: 'all',
+                            status: 'favorite',
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: _StatTile(
+                          value: '${stats.collections}',
+                          label: 'Koleksi',
+                          onTap: () =>
+                              controller.jumpToSavedFilter(scope: 'all'),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 20),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: Material(

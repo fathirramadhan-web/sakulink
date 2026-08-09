@@ -300,6 +300,59 @@ class _SavedScreenState extends State<SavedScreen> {
                 ),
               ),
             ),
+            if (!isTrash && !isArchive)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final chip in const [
+                          ('all', 'Semua'),
+                          ('unread', 'Belum dibaca'),
+                          ('read', 'Dibaca'),
+                          ('favorite', 'Favorit'),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: GestureDetector(
+                              onTap: () => c.updateQuery(status: chip.$1),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 7),
+                                decoration: BoxDecoration(
+                                  color: q.status == chip.$1
+                                      ? p.primarySoft
+                                      : p.card,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: q.status == chip.$1
+                                        ? p.primary
+                                        : p.border,
+                                  ),
+                                ),
+                                child: Text(
+                                  chip.$2,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: q.status == chip.$1
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: q.status == chip.$1
+                                        ? p.primary
+                                        : p.muted,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             if (isTrash)
               SliverToBoxAdapter(
                 child: Padding(

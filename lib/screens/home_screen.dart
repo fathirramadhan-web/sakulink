@@ -2,6 +2,7 @@
 import 'package:flutter/services.dart';
 import 'package:sakulink/modals/create_collection_sheet.dart';
 import 'package:sakulink/modals/destination_picker_sheet.dart';
+import 'package:sakulink/modals/duplicate_showcase_sheet.dart';
 import 'package:sakulink/modals/recent_findings_sheet.dart';
 import 'package:sakulink/state/app_controller.dart';
 import 'package:sakulink/theme/app_theme.dart';
@@ -71,10 +72,17 @@ class _HomeScreenState extends State<HomeScreen> {
     final text = _linkCtrl.text.trim();
     if (text.isEmpty) return;
     _focusNode.unfocus();
-    final ok = await widget.controller.saveLink(text);
-    if (ok && mounted) {
-      _linkCtrl.clear();
+    final res = await widget.controller.saveLink(text);
+    if (res == null || !mounted) return;
+    if (res.duplicate) {
+      await showDuplicateShowcaseSheet(
+        context,
+        controller: widget.controller,
+        bookmark: res.bookmark,
+      );
+      return;
     }
+    _linkCtrl.clear();
   }
 
   @override
@@ -94,31 +102,64 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             const EditorialHeader(secondaryLabel: 'KOLEKSI'),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  InkWell(
-                    borderRadius: BorderRadius.circular(18),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: p.sageSoft,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.touch_app_outlined,
+                              size: 14, color: p.sage),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              'Sentuh atau usap temanmu',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: p.sage,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  GestureDetector(
                     onTap: () => showCreateCollectionSheet(
                       context,
                       controller: c,
                     ),
-                    child: Padding(
+                    child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
+                          horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: p.primarySoft,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.create_new_folder_outlined,
-                              size: 20, color: p.primary),
-                          const SizedBox(width: 8),
+                              size: 17, color: p.primary),
+                          const SizedBox(width: 6),
                           Text(
                             'Buat koleksi',
                             style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: p.ink,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: p.primary,
                             ),
                           ),
                         ],
@@ -132,61 +173,36 @@ class _HomeScreenState extends State<HomeScreen> {
               companion: c.companion.current,
               mood: c.mood,
               message: c.companionMessage,
+              offset: c.companionOffset,
+              facingRight: c.companionFacingRight,
+              isDancing: c.isDancing,
+              eatEventTick: c.eatEventTick,
+              eatingDomain: c.eatingDomain,
+              duplicateEventTick: c.duplicateEventTick,
               savedCount: c.stats.totalSaved,
               savedToday: c.stats.savedToday,
+              isDark: isDark,
               onTapCompanion: c.tapCompanion,
               onPetCompanion: c.petCompanion,
+              onMoveLeft: c.moveCompanionLeft,
+              onMoveRight: c.moveCompanionRight,
+              onToggleDance: c.toggleDance,
+              onToggleTheme: () =>
+                  c.toggleThemeQuick(MediaQuery.platformBrightnessOf(context)),
               onTapTemuanCard: () =>
                   showRecentFindingsSheet(context, controller: c),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 14),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Row(
-                children: [
-                  Icon(Icons.volunteer_activism_outlined,
-                      size: 18, color: p.sage),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Sentuh atau usap karaktermu',
-                      style: TextStyle(fontSize: 13.5, color: p.muted),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () =>
-                        c.toggleThemeQuick(MediaQuery.platformBrightnessOf(context)),
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: p.card,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: p.border),
-                      ),
-                      child: Icon(
-                        isDark
-                            ? Icons.wb_sunny_outlined
-                            : Icons.nights_stay_outlined,
-                        size: 20,
-                        color: p.primary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
                 decoration: BoxDecoration(
                   color: p.bgElevated,
                   borderRadius: BorderRadius.circular(28),
                   border: Border.all(
                     color: _focusNode.hasFocus ? p.primary : p.border,
-                    width: _focusNode.hasFocus ? 1.5 : 1,
+                    width: _focusNode.hasFocus ? 1.6 : 1,
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -197,43 +213,47 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
-                child: Row(
+                child: Column(
                   children: [
-                    IconButton(
-                      onPressed: _pasteFromClipboard,
-                      icon: Icon(Icons.add_rounded, size: 24, color: p.primary),
-                      tooltip: 'Tempel dari papan klip',
-                    ),
-                    Expanded(
-                      child: TextField(
-                        controller: _linkCtrl,
-                        focusNode: _focusNode,
-                        textInputAction: TextInputAction.done,
-                        keyboardType: TextInputType.url,
-                        onSubmitted: (_) => _submitLink(),
-                        style: TextStyle(fontSize: 15, color: p.ink),
-                        decoration: InputDecoration(
-                          hintText: 'Tempel link untuk disimpan...',
-                          hintStyle: TextStyle(fontSize: 14.5, color: p.muted),
-                          border: InputBorder.none,
-                          isDense: true,
+                    Row(
+                      children: [
+                        IconButton(
+                          onPressed: _pasteFromClipboard,
+                          icon: Icon(Icons.add_circle_outline_rounded,
+                              size: 24, color: p.primary),
+                          tooltip: 'Tempel dari papan klip',
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    GestureDetector(
-                      onTap: hasText && !c.isSavingLink ? _submitLink : null,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        width: hasText ? 40 : 12,
-                        height: hasText ? 40 : 12,
-                        margin: EdgeInsets.only(right: hasText ? 2 : 12),
-                        decoration: BoxDecoration(
-                          color: hasText ? p.primary : p.border,
-                          shape: BoxShape.circle,
+                        Expanded(
+                          child: TextField(
+                            controller: _linkCtrl,
+                            focusNode: _focusNode,
+                            textInputAction: TextInputAction.done,
+                            keyboardType: TextInputType.url,
+                            onSubmitted: (_) => _submitLink(),
+                            style: TextStyle(fontSize: 15, color: p.ink),
+                            decoration: InputDecoration(
+                              hintText: 'Tempel link untuk disimpan...',
+                              hintStyle:
+                                  TextStyle(fontSize: 14.5, color: p.muted),
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
+                          ),
                         ),
-                        child: hasText
-                            ? (c.isSavingLink
+                        const SizedBox(width: 6),
+                        GestureDetector(
+                          onTap:
+                              hasText && !c.isSavingLink ? _submitLink : null,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: hasText ? 42 : 34,
+                            height: hasText ? 42 : 34,
+                            margin: const EdgeInsets.only(right: 4),
+                            decoration: BoxDecoration(
+                              color: hasText ? p.primary : p.cardSoft,
+                              shape: BoxShape.circle,
+                            ),
+                            child: c.isSavingLink
                                 ? const Padding(
                                     padding: EdgeInsets.all(10),
                                     child: CircularProgressIndicator(
@@ -241,61 +261,63 @@ class _HomeScreenState extends State<HomeScreen> {
                                       color: Colors.white,
                                     ),
                                   )
-                                : const Icon(
+                                : Icon(
                                     Icons.arrow_upward_rounded,
-                                    color: Colors.white,
-                                    size: 20,
-                                  ))
-                            : null,
+                                    color: hasText ? Colors.white : p.muted,
+                                    size: 19,
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 8, 2),
+                      child: Row(
+                        children: [
+                          Text(
+                            'Simpan ke',
+                            style: TextStyle(fontSize: 12.5, color: p.muted),
+                          ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () => showDestinationPickerSheet(
+                              context,
+                              controller: c,
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 11, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: p.sageSoft,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.folder_outlined,
+                                      size: 14, color: p.sage),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    destName,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: p.ink,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Icon(Icons.keyboard_arrow_down_rounded,
+                                      size: 16, color: p.ink),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Simpan ke',
-                  style: TextStyle(fontSize: 14, color: p.muted),
-                ),
-                const SizedBox(width: 10),
-                GestureDetector(
-                  onTap: () => showDestinationPickerSheet(
-                    context,
-                    controller: c,
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: p.sageSoft,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: p.sage.withValues(alpha: 0.4)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.folder_outlined, size: 17, color: p.sage),
-                        const SizedBox(width: 7),
-                        Text(
-                          destName,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: p.ink,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(Icons.keyboard_arrow_down_rounded,
-                            size: 18, color: p.ink),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
             ),
           ],
         ),
