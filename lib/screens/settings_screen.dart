@@ -5,8 +5,8 @@ import 'package:sakulink/modals/data_dialogs.dart';
 import 'package:sakulink/screens/privacy_screen.dart';
 import 'package:sakulink/state/app_controller.dart';
 import 'package:sakulink/theme/app_theme.dart';
-import 'package:sakulink/widgets/companion_painter.dart';
 import 'package:sakulink/widgets/editorial_header.dart';
+import 'package:sakulink/widgets/interactive_companion.dart';
 
 class SettingsScreen extends StatelessWidget {
   final AppController controller;
@@ -38,10 +38,10 @@ class SettingsScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  CompanionWidget(
-                    config: comp,
+                  InteractiveCompanion(
+                    controller: controller,
                     size: 124,
-                    mood: CompanionMood.idle,
+                    showSpeechCaption: true,
                   ),
                   const SizedBox(height: 6),
                   Text(

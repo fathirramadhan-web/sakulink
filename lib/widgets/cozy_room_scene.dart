@@ -16,6 +16,8 @@ class CozyRoomScene extends StatefulWidget {
   final int eatEventTick;
   final String eatingDomain;
   final int duplicateEventTick;
+  final int angryEventTick;
+  final int dizzyEventTick;
   final int savedCount;
   final int savedToday;
   final bool isDark;
@@ -38,6 +40,8 @@ class CozyRoomScene extends StatefulWidget {
     required this.eatEventTick,
     required this.eatingDomain,
     required this.duplicateEventTick,
+    required this.angryEventTick,
+    required this.dizzyEventTick,
     required this.savedCount,
     required this.savedToday,
     required this.isDark,
@@ -61,6 +65,8 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
   late final AnimationController _eatCtrl;
   late final AnimationController _stepCtrl;
   late final AnimationController _shakeCtrl;
+  late final AnimationController _angryCtrl;
+  late final AnimationController _dizzyCtrl;
 
   double _petAccumulator = 0;
 
@@ -87,6 +93,14 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
       vsync: this,
       duration: const Duration(milliseconds: 500),
     );
+    _angryCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 480),
+    );
+    _dizzyCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
     if (widget.isDancing) {
       _danceCtrl.repeat();
     }
@@ -110,6 +124,12 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
     if (widget.duplicateEventTick != oldWidget.duplicateEventTick) {
       _shakeCtrl.forward(from: 0);
     }
+    if (widget.angryEventTick != oldWidget.angryEventTick) {
+      _angryCtrl.forward(from: 0);
+    }
+    if (widget.dizzyEventTick != oldWidget.dizzyEventTick) {
+      _dizzyCtrl.forward(from: 0);
+    }
   }
 
   @override
@@ -119,6 +139,8 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
     _eatCtrl.dispose();
     _stepCtrl.dispose();
     _shakeCtrl.dispose();
+    _angryCtrl.dispose();
+    _dizzyCtrl.dispose();
     super.dispose();
   }
 
@@ -205,9 +227,27 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                         _eatCtrl,
                         _stepCtrl,
                         _shakeCtrl,
+                        _angryCtrl,
+                        _dizzyCtrl,
                       ]),
                       builder: (context, _) {
                         final breath = math.sin(_idleCtrl.value * math.pi) * 0.025;
+                        final angryShake = _angryCtrl.isAnimating
+                            ? math.sin(_angryCtrl.value * 7 * math.pi) *
+                                (1 - _angryCtrl.value) *
+                                10
+                            : 0.0;
+                        final angryHop = _angryCtrl.isAnimating
+                            ? -math.sin(_angryCtrl.value * 2 * math.pi).abs() * 8
+                            : 0.0;
+                        final dizzySpin = _dizzyCtrl.isAnimating
+                            ? _dizzyCtrl.value * 2 * math.pi
+                            : 0.0;
+                        final dizzyWobble = _dizzyCtrl.isAnimating
+                            ? math.sin(_dizzyCtrl.value * 8 * math.pi) *
+                                (1 - _dizzyCtrl.value) *
+                                8
+                            : 0.0;
                         final danceAngle = widget.isDancing
                             ? math.sin(_danceCtrl.value * 2 * math.pi) * 0.13
                             : 0.0;
@@ -248,8 +288,12 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                         return AnimatedPositioned(
                           duration: const Duration(milliseconds: 360),
                           curve: Curves.easeOutCubic,
-                          left: companionCenterX - 66 + shakeX,
-                          top: 72 + danceJump + stepHop,
+                          left: companionCenterX -
+                              66 +
+                              shakeX +
+                              angryShake +
+                              dizzyWobble,
+                          top: 72 + danceJump + stepHop + angryHop,
                           child: GestureDetector(
                             onTap: widget.onTapCompanion,
                             onHorizontalDragUpdate: (details) {
@@ -314,9 +358,53 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                                           ),
                                         ),
                                       ),
+                                    )
+                                  else if (widget.mood == CompanionMood.angry)
+                                    Positioned(
+                                      right: 12,
+                                      top: -2,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: p.danger,
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        child: const Text(
+                                          'Hmph!',
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  else if (widget.mood == CompanionMood.dizzy)
+                                    Positioned(
+                                      right: 8,
+                                      top: -4,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: p.amber,
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        child: const Text(
+                                          'Pusing!',
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   Transform.rotate(
-                                    angle: danceAngle,
+                                    angle: danceAngle + dizzySpin,
                                     child: Transform.scale(
                                       scaleX: (widget.facingRight ? 1.0 : -1.0) *
                                           eatScale,

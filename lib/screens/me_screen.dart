@@ -1,8 +1,8 @@
 ﻿import 'package:material_ui/material_ui.dart';
 import 'package:sakulink/state/app_controller.dart';
 import 'package:sakulink/theme/app_theme.dart';
-import 'package:sakulink/widgets/companion_painter.dart';
 import 'package:sakulink/widgets/editorial_header.dart';
+import 'package:sakulink/widgets/interactive_companion.dart';
 
 class MeScreen extends StatelessWidget {
   final AppController controller;
@@ -30,10 +30,10 @@ class MeScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  CompanionWidget(
-                    config: controller.companion.current,
+                  InteractiveCompanion(
+                    controller: controller,
                     size: 124,
-                    mood: CompanionMood.idle,
+                    showSpeechCaption: true,
                   ),
                   const SizedBox(height: 6),
                   Text(

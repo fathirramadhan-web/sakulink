@@ -14,6 +14,8 @@ enum CompanionMood {
   eating,
   dancing,
   confused,
+  angry,
+  dizzy,
 }
 
 class AppController extends ChangeNotifier {
@@ -80,6 +82,7 @@ class AppController extends ChangeNotifier {
   CompanionMood _mood = CompanionMood.sleeping;
   String _companionMessage = 'Zzz... istirahat sebentar.';
   Timer? _moodTimer;
+  Timer? _sleepTimer;
   Timer? _danceBeatTimer;
 
   double _companionOffset = 0.0;
@@ -92,6 +95,13 @@ class AppController extends ChangeNotifier {
   int _duplicateEventTick = 0;
   Bookmark? _duplicateBookmark;
 
+  int _angryEventTick = 0;
+  int _dizzyEventTick = 0;
+  int _rapidTapCount = 0;
+  DateTime? _lastTapAt;
+
+  final Duration sleepTimeout;
+
   String? _toastMessage;
   Timer? _toastTimer;
   String? _pendingSharedUrl;
@@ -101,6 +111,7 @@ class AppController extends ChangeNotifier {
     RustBridge? bridge,
     PlatformService? platform,
     String? overrideDataDir,
+    this.sleepTimeout = const Duration(seconds: 10),
   })  : bridge = bridge ?? RustBridge(),
         platform = platform ?? PlatformService(),
         _dataDir = overrideDataDir {
@@ -130,6 +141,9 @@ class AppController extends ChangeNotifier {
   String get eatingDomain => _eatingDomain;
   int get duplicateEventTick => _duplicateEventTick;
   Bookmark? get duplicateBookmark => _duplicateBookmark;
+  int get angryEventTick => _angryEventTick;
+  int get dizzyEventTick => _dizzyEventTick;
+  int get rapidTapCount => _rapidTapCount;
   String? get toastMessage => _toastMessage;
   String? get pendingSharedUrl => _pendingSharedUrl;
   bool get focusHomeInputRequested => _focusHomeInputRequested;
@@ -162,6 +176,7 @@ class AppController extends ChangeNotifier {
     }
     _refreshAll();
     _initialized = true;
+    _scheduleSleep();
     notifyListeners();
     await checkSharedIntent();
   }
@@ -305,6 +320,7 @@ class AppController extends ChangeNotifier {
       _mood = CompanionMood.happy;
       _companionMessage = 'Tap, tap! Jalan ke kiri.';
       _scheduleIdleReturn();
+      _scheduleSleep();
     }
     notifyListeners();
   }
@@ -318,6 +334,7 @@ class AppController extends ChangeNotifier {
       _mood = CompanionMood.happy;
       _companionMessage = 'Tap, tap! Melangkah ke kanan.';
       _scheduleIdleReturn();
+      _scheduleSleep();
     }
     notifyListeners();
   }
@@ -325,6 +342,7 @@ class AppController extends ChangeNotifier {
   void toggleDance() {
     _isDancing = !_isDancing;
     _moodTimer?.cancel();
+    _sleepTimer?.cancel();
     _danceBeatTimer?.cancel();
     platform.hapticLight(enabled: settings.hapticsEnabled);
     if (_isDancing) {
@@ -340,6 +358,7 @@ class AppController extends ChangeNotifier {
       _mood = CompanionMood.idle;
       _companionMessage = 'Huff... seru sekali menari!';
       _scheduleIdleReturn();
+      _scheduleSleep();
     }
     notifyListeners();
   }
@@ -361,7 +380,58 @@ class AppController extends ChangeNotifier {
     });
   }
 
+  void _scheduleSleep() {
+    _sleepTimer?.cancel();
+    if (_isDancing) return;
+    _sleepTimer = Timer(sleepTimeout, () {
+      if (_isDancing || _isSavingLink) return;
+      _moodTimer?.cancel();
+      _rapidTapCount = 0;
+      _mood = CompanionMood.sleeping;
+      _companionMessage = 'Zzz... istirahat sebentar.';
+      notifyListeners();
+    });
+  }
+
   void tapCompanion() {
+    final now = DateTime.now();
+    if (_lastTapAt != null &&
+        now.difference(_lastTapAt!) <= const Duration(milliseconds: 900)) {
+      _rapidTapCount++;
+    } else {
+      _rapidTapCount = 1;
+    }
+    _lastTapAt = now;
+
+    if (_rapidTapCount >= 6) {
+      _rapidTapCount = 0;
+      _stopDancingIfNeeded();
+      _mood = CompanionMood.dizzy;
+      _dizzyEventTick++;
+      _companionMessage = 'Waaah!! Pusing tujuh keliling! Ampun!!';
+      platform.hapticLight(enabled: settings.hapticsEnabled);
+      platform.playTone('save', enabled: settings.soundEnabled);
+      notifyListeners();
+      _scheduleIdleReturn();
+      _scheduleSleep();
+      return;
+    }
+
+    if (_rapidTapCount >= 3) {
+      _stopDancingIfNeeded();
+      _mood = CompanionMood.angry;
+      _angryEventTick++;
+      _companionMessage = _rapidTapCount == 3
+          ? 'Hei! Jangan dicolek terus dong!'
+          : 'Hmph! Awas ya kalau dilanjut lagi!';
+      platform.hapticLight(enabled: settings.hapticsEnabled);
+      platform.playTone('tap', enabled: settings.soundEnabled);
+      notifyListeners();
+      _scheduleIdleReturn();
+      _scheduleSleep();
+      return;
+    }
+
     platform.hapticLight(enabled: settings.hapticsEnabled);
     platform.playTone('tap', enabled: settings.soundEnabled);
     if (_isDancing) {
@@ -378,9 +448,11 @@ class AppController extends ChangeNotifier {
     }
     notifyListeners();
     _scheduleIdleReturn();
+    _scheduleSleep();
   }
 
   void petCompanion() {
+    _rapidTapCount = 0;
     platform.hapticSelect(enabled: settings.hapticsEnabled);
     platform.playTone('pet', enabled: settings.soundEnabled);
     _stopDancingIfNeeded();
@@ -388,6 +460,7 @@ class AppController extends ChangeNotifier {
     _companionMessage = 'Heh... geli tapi nyaman!';
     notifyListeners();
     _scheduleIdleReturn();
+    _scheduleSleep();
   }
 
   void clearDuplicateShowcase() {
@@ -481,6 +554,7 @@ class AppController extends ChangeNotifier {
       showToast('Link sudah ada di sakumu. Menampilkan temuan yang sama.');
       notifyListeners();
       _scheduleIdleReturn();
+      _scheduleSleep();
       return result;
     }
 
@@ -529,6 +603,7 @@ class AppController extends ChangeNotifier {
         _companionMessage = 'Kenyang! Tersimpan rapi di sakumu.';
         notifyListeners();
         _scheduleIdleReturn();
+        _scheduleSleep();
       });
       notifyListeners();
     }
@@ -816,6 +891,7 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     _moodTimer?.cancel();
+    _sleepTimer?.cancel();
     _danceBeatTimer?.cancel();
     _toastTimer?.cancel();
     super.dispose();

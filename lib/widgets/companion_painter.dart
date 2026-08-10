@@ -640,7 +640,10 @@ class CompanionPainter extends CustomPainter {
     final leftEye = Offset(r.center.dx - eyeDx, eyeY);
     final rightEye = Offset(r.center.dx + eyeDx, eyeY);
 
-    final cheekPaint = Paint()..color = palette.cheek.withValues(alpha: 0.72);
+    final cheekPaint = Paint()
+      ..color = mood == CompanionMood.angry
+          ? const Color(0xFFD95843).withValues(alpha: 0.78)
+          : palette.cheek.withValues(alpha: 0.72);
     canvas.drawOval(
       Rect.fromCenter(
         center: leftEye.translate(-w * 0.05, w * 0.065),
@@ -660,14 +663,90 @@ class CompanionPainter extends CustomPainter {
 
     final effectiveEye = mood == CompanionMood.sleeping
         ? 'sleeping'
-        : (mood == CompanionMood.happy || mood == CompanionMood.dancing)
-            ? 'ceria'
-            : mood == CompanionMood.confused
-                ? 'mengantuk'
-                : eyeStyle;
+        : mood == CompanionMood.dizzy
+            ? 'dizzy'
+            : mood == CompanionMood.angry
+                ? 'angry'
+                : (mood == CompanionMood.happy || mood == CompanionMood.dancing)
+                    ? 'ceria'
+                    : mood == CompanionMood.confused
+                        ? 'mengantuk'
+                        : eyeStyle;
 
     final darkInk = const Color(0xFF231E1A);
     switch (effectiveEye) {
+      case 'angry':
+        final eyeFill = Paint()..color = darkInk;
+        final browPaint = Paint()
+          ..color = darkInk
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.024
+          ..strokeCap = StrokeCap.round;
+        for (final pos in [leftEye, rightEye]) {
+          canvas.drawCircle(pos.translate(0, w * 0.008), w * 0.034, eyeFill);
+        }
+        canvas.drawLine(
+          leftEye.translate(-w * 0.05, -w * 0.045),
+          leftEye.translate(w * 0.036, -w * 0.014),
+          browPaint,
+        );
+        canvas.drawLine(
+          rightEye.translate(w * 0.05, -w * 0.045),
+          rightEye.translate(-w * 0.036, -w * 0.014),
+          browPaint,
+        );
+        final markCenter = Offset(r.right - w * 0.08, r.top + r.height * 0.22);
+        final markPaint = Paint()
+          ..color = const Color(0xFFD6453A)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.016
+          ..strokeCap = StrokeCap.round;
+        for (final dir in const [
+          Offset(-1, -1),
+          Offset(1, -1),
+          Offset(-1, 1),
+          Offset(1, 1),
+        ]) {
+          canvas.drawArc(
+            Rect.fromCenter(
+              center: markCenter.translate(dir.dx * w * 0.028, dir.dy * w * 0.028),
+              width: w * 0.032,
+              height: w * 0.032,
+            ),
+            dir.dx < 0 ? -0.4 : 2.7,
+            1.1,
+            false,
+            markPaint,
+          );
+        }
+        break;
+
+      case 'dizzy':
+        final spiralPaint = Paint()
+          ..color = darkInk
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.016
+          ..strokeCap = StrokeCap.round;
+        for (final pos in [leftEye, rightEye]) {
+          final sp = Path();
+          for (int i = 0; i <= 26; i++) {
+            final t = i / 26.0;
+            final angle = t * 4.0 * math.pi;
+            final radius = t * w * 0.048;
+            final pt = Offset(
+              pos.dx + math.cos(angle) * radius,
+              pos.dy + math.sin(angle) * radius,
+            );
+            if (i == 0) {
+              sp.moveTo(pt.dx, pt.dy);
+            } else {
+              sp.lineTo(pt.dx, pt.dy);
+            }
+          }
+          canvas.drawPath(sp, spiralPaint);
+        }
+        break;
+
       case 'sleeping':
         final p = Paint()
           ..color = darkInk
@@ -805,6 +884,30 @@ class CompanionPainter extends CustomPainter {
           height: mh * 0.36,
         ),
         Paint()..color = const Color(0xFFE7897B),
+      );
+    } else if (mood == CompanionMood.angry) {
+      canvas.drawArc(
+        Rect.fromCenter(
+          center: mouthCenter.translate(0, w * 0.025),
+          width: w * 0.075,
+          height: w * 0.05,
+        ),
+        math.pi + 0.25,
+        math.pi - 0.5,
+        false,
+        Paint()
+          ..color = darkInk
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.02
+          ..strokeCap = StrokeCap.round,
+      );
+    } else if (mood == CompanionMood.dizzy) {
+      canvas.drawOval(
+        Rect.fromCenter(center: mouthCenter, width: w * 0.055, height: w * 0.065),
+        Paint()
+          ..color = darkInk
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.018,
       );
     } else if (mood == CompanionMood.confused) {
       final wave = Path()

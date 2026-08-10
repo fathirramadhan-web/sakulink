@@ -3,9 +3,15 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakulink/main.dart';
+import 'package:sakulink/screens/home_screen.dart';
+import 'package:sakulink/screens/me_screen.dart';
+import 'package:sakulink/screens/saved_screen.dart';
+import 'package:sakulink/screens/settings_screen.dart';
 import 'package:sakulink/services/platform_service.dart';
 import 'package:sakulink/services/rust_bridge.dart';
 import 'package:sakulink/state/app_controller.dart';
+import 'package:sakulink/widgets/companion_painter.dart';
+import 'package:sakulink/widgets/interactive_companion.dart';
 
 class _TestPlatformService extends PlatformService {
   @override
@@ -164,6 +170,181 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets(
+      'Companion rapid tap 3x angry, 6x dizzy, auto-sleep, and cross-screen interaction',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_mood_');
+    try {
+      final ctrl = AppController(
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+        sleepTimeout: const Duration(milliseconds: 500),
+      );
+      await ctrl.init();
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.pump(const Duration(milliseconds: 550));
+      expect(ctrl.mood, CompanionMood.sleeping);
+      expect(
+        find.descendant(
+          of: find.byType(HomeScreen),
+          matching: find.text('Z z'),
+        ),
+        findsOneWidget,
+      );
+
+      final homeBuddy = find
+          .descendant(
+            of: find.byType(HomeScreen),
+            matching: find.byType(CompanionWidget),
+          )
+          .first;
+
+      await tester.tap(homeBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(ctrl.mood, CompanionMood.idle);
+
+      await tester.tap(homeBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(ctrl.mood, CompanionMood.happy);
+
+      await tester.tap(homeBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(ctrl.mood, CompanionMood.angry);
+      expect(ctrl.angryEventTick, 1);
+      expect(
+        find.descendant(
+          of: find.byType(HomeScreen),
+          matching: find.text('Hmph!'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(homeBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tap(homeBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tap(homeBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(ctrl.mood, CompanionMood.dizzy);
+      expect(ctrl.dizzyEventTick, 1);
+      expect(
+        find.descendant(
+          of: find.byType(HomeScreen),
+          matching: find.text('Pusing!'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pump(const Duration(milliseconds: 550));
+      expect(ctrl.mood, CompanionMood.sleeping);
+
+      await tester.tap(find.text('Saved'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(ctrl.mood, CompanionMood.sleeping);
+
+      final savedBuddy = find
+          .descendant(
+            of: find.byType(SavedScreen),
+            matching: find.byType(InteractiveCompanion),
+          )
+          .first;
+
+      await tester.tap(savedBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tap(savedBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tap(savedBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(ctrl.mood, CompanionMood.angry);
+      expect(
+        find.descendant(
+          of: find.byType(SavedScreen),
+          matching: find.text('Hmph!'),
+        ),
+        findsWidgets,
+      );
+
+      await tester.tap(savedBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tap(savedBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tap(savedBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(ctrl.mood, CompanionMood.dizzy);
+      expect(
+        find.descendant(
+          of: find.byType(SavedScreen),
+          matching: find.text('Pusing!'),
+        ),
+        findsWidgets,
+      );
+
+      await tester.pump(const Duration(milliseconds: 550));
+      expect(ctrl.mood, CompanionMood.sleeping);
+
+      await tester.tap(find.text('Me'));
+      await tester.pump(const Duration(milliseconds: 150));
+      final meBuddy = find.descendant(
+        of: find.byType(MeScreen),
+        matching: find.byType(InteractiveCompanion),
+      );
+      await tester.tap(meBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tap(meBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tap(meBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(ctrl.mood, CompanionMood.angry);
+      expect(
+        find.descendant(
+          of: find.byType(MeScreen),
+          matching: find.text('Hmph!'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pump(const Duration(milliseconds: 550));
+      expect(ctrl.mood, CompanionMood.sleeping);
+
+      await tester.tap(find.text('Settings'));
+      await tester.pump(const Duration(milliseconds: 150));
+      final settingsBuddy = find.descendant(
+        of: find.byType(SettingsScreen),
+        matching: find.byType(InteractiveCompanion),
+      );
+      await tester.tap(settingsBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tap(settingsBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tap(settingsBuddy);
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(ctrl.mood, CompanionMood.angry);
+      expect(
+        find.descendant(
+          of: find.byType(SettingsScreen),
+          matching: find.text('Hmph!'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pump(const Duration(milliseconds: 550));
+      expect(ctrl.mood, CompanionMood.sleeping);
+
       ctrl.dispose();
     } finally {
       tempDir.deleteSync(recursive: true);

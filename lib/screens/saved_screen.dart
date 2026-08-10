@@ -9,6 +9,7 @@ import 'package:sakulink/theme/app_theme.dart';
 import 'package:sakulink/widgets/bookmark_card.dart';
 import 'package:sakulink/widgets/companion_painter.dart';
 import 'package:sakulink/widgets/editorial_header.dart';
+import 'package:sakulink/widgets/interactive_companion.dart';
 
 class SavedScreen extends StatefulWidget {
   final AppController controller;
@@ -193,6 +194,12 @@ class _SavedScreenState extends State<SavedScreen> {
                         style: SakuTheme.serif(context, size: 32),
                       ),
                     ),
+                    InteractiveCompanion(
+                      controller: c,
+                      size: 54,
+                      showPocketShadow: false,
+                    ),
+                    const SizedBox(width: 10),
                     GestureDetector(
                       onTap: c.jumpToHomeForNewLink,
                       child: Container(
@@ -480,6 +487,7 @@ class _SavedScreenState extends State<SavedScreen> {
                         title: 'Semua',
                         count: c.stats.totalSaved,
                         companion: c.companion.current,
+                        interactiveController: c,
                         selected: q.scope == 'all' && q.collectionId == null,
                         onTap: () => c.updateQuery(
                           scope: 'all',
@@ -650,10 +658,10 @@ class _SavedScreenState extends State<SavedScreen> {
                   padding: const EdgeInsets.fromLTRB(32, 10, 32, 120),
                   child: Column(
                     children: [
-                      CompanionWidget(
-                        config: c.companion.current,
+                      InteractiveCompanion(
+                        controller: c,
                         size: 92,
-                        mood: CompanionMood.idle,
+                        showSpeechCaption: true,
                       ),
                       const SizedBox(height: 10),
                       Text(
@@ -879,6 +887,7 @@ class _CollectionShelfCard extends StatelessWidget {
   final String title;
   final int count;
   final CompanionConfig companion;
+  final AppController? interactiveController;
   final bool selected;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
@@ -887,6 +896,7 @@ class _CollectionShelfCard extends StatelessWidget {
     required this.title,
     required this.count,
     required this.companion,
+    this.interactiveController,
     required this.selected,
     required this.onTap,
     this.onLongPress,
@@ -950,12 +960,20 @@ class _CollectionShelfCard extends StatelessWidget {
           Positioned(
             right: 8,
             top: -26,
-            child: CompanionWidget(
-              config: companion,
-              size: 52,
-              showPocketShadow: false,
-              peeking: true,
-            ),
+            child: interactiveController != null
+                ? InteractiveCompanion(
+                    controller: interactiveController!,
+                    size: 52,
+                    showPocketShadow: false,
+                    peeking: true,
+                    showStatusBadge: false,
+                  )
+                : CompanionWidget(
+                    config: companion,
+                    size: 52,
+                    showPocketShadow: false,
+                    peeking: true,
+                  ),
           ),
         ],
       ),

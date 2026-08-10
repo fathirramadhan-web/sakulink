@@ -179,6 +179,8 @@ class _HomeScreenState extends State<HomeScreen> {
               eatEventTick: c.eatEventTick,
               eatingDomain: c.eatingDomain,
               duplicateEventTick: c.duplicateEventTick,
+              angryEventTick: c.angryEventTick,
+              dizzyEventTick: c.dizzyEventTick,
               savedCount: c.stats.totalSaved,
               savedToday: c.stats.savedToday,
               isDark: isDark,
