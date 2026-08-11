@@ -1,7 +1,7 @@
 ﻿import 'dart:io';
-import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sakulink/main.dart';
 import 'package:sakulink/screens/home_screen.dart';
 import 'package:sakulink/screens/me_screen.dart';
@@ -108,7 +108,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.text('Tempel link untuk disimpan...'), findsOneWidget);
+      expect(find.text('Sentuh atau usap temanmu'), findsNothing);
       expect(find.text('Buat koleksi'), findsOneWidget);
+      expect(find.text('Latar'), findsOneWidget);
       expect(find.text('Kiri'), findsOneWidget);
       expect(find.text('Kanan'), findsOneWidget);
       expect(find.text('Menari'), findsOneWidget);
@@ -344,6 +346,78 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 550));
       expect(ctrl.mood, CompanionMood.sleeping);
+
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets(
+      'Companion backdrop picker on Home and Settings persists scene choice',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_bg_');
+    try {
+      final ctrl = AppController(
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Sentuh atau usap temanmu'), findsNothing);
+      expect(ctrl.settings.roomScene, 'studio');
+
+      await tester.tap(find.text('Latar'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Latar belakang karakter'), findsOneWidget);
+      expect(find.text('Studio Hangat'), findsOneWidget);
+      expect(find.text('Taman Pagi'), findsOneWidget);
+      expect(find.text('Pojok Kafe'), findsOneWidget);
+      expect(find.text('Pesisir Tenang'), findsOneWidget);
+      expect(find.text('Langit Malam'), findsOneWidget);
+      expect(find.text('Pojok Baca'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Pesisir Tenang'));
+      await tester.tap(find.text('Pesisir Tenang'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(ctrl.settings.roomScene, 'pantai');
+
+      await tester.tap(find.byIcon(Icons.close_rounded).last);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      await tester.tap(find.text('Settings'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Latar belakang'), findsOneWidget);
+      expect(find.text('Pesisir Tenang'), findsOneWidget);
+
+      await tester.tap(find.text('Ganti latar'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.ensureVisible(find.text('Langit Malam'));
+      await tester.tap(find.text('Langit Malam'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(ctrl.settings.roomScene, 'bintang');
+
+      await tester.tap(find.byIcon(Icons.close_rounded).last);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(ctrl.bridge.getState(tempDir.path).settings.roomScene, 'bintang');
 
       ctrl.dispose();
     } finally {

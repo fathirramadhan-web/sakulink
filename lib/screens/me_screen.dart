@@ -3,6 +3,7 @@ import 'package:sakulink/state/app_controller.dart';
 import 'package:sakulink/theme/app_theme.dart';
 import 'package:sakulink/widgets/editorial_header.dart';
 import 'package:sakulink/widgets/interactive_companion.dart';
+import 'package:sakulink/widgets/room_backdrop_view.dart';
 
 class MeScreen extends StatelessWidget {
   final AppController controller;
@@ -22,7 +23,7 @@ class MeScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
               decoration: BoxDecoration(
                 color: p.card,
                 borderRadius: BorderRadius.circular(28),
@@ -30,10 +31,47 @@ class MeScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  InteractiveCompanion(
-                    controller: controller,
-                    size: 124,
-                    showSpeechCaption: true,
+                  Container(
+                    height: 162,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: p.border),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(21),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Positioned.fill(
+                            child: RoomBackdropView(
+                              sceneId: controller.settings.roomScene,
+                            ),
+                          ),
+                          InteractiveCompanion(
+                            controller: controller,
+                            size: 124,
+                            showSpeechCaption: false,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    child: Text(
+                      controller.companionMessage,
+                      key: ValueKey(controller.companionMessage),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontStyle: FontStyle.italic,
+                        color: p.muted,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(

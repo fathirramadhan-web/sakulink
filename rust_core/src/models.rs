@@ -75,12 +75,18 @@ pub struct CollectionFolder {
     pub created_at: i64,
 }
 
+fn default_room_scene() -> String {
+    "studio".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     pub theme_mode: String,
     pub sound_enabled: bool,
     pub haptics_enabled: bool,
     pub active_destination_id: Option<String>,
+    #[serde(default = "default_room_scene")]
+    pub room_scene: String,
 }
 
 impl Default for AppSettings {
@@ -90,6 +96,7 @@ impl Default for AppSettings {
             sound_enabled: false,
             haptics_enabled: true,
             active_destination_id: None,
+            room_scene: default_room_scene(),
         }
     }
 }

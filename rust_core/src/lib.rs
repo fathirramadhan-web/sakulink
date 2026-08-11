@@ -98,6 +98,7 @@ struct UpdateSettingsRequest {
     sound_enabled: Option<bool>,
     haptics_enabled: Option<bool>,
     active_destination_id: Option<Option<String>>,
+    room_scene: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -506,6 +507,9 @@ pub unsafe extern "C" fn sakulink_update_settings(
     if let Some(dest) = req.active_destination_id {
         db.settings.active_destination_id = dest;
     }
+    if let Some(scene) = req.room_scene {
+        db.settings.room_scene = scene;
+    }
     if let Err(e) = storage::save_db(&dir, &db) {
         return err_resp(e);
     }
@@ -846,5 +850,19 @@ mod tests {
         let k3 = metadata::canonical_url_key("https://blog.github.com/2026/news/");
         let k4 = metadata::canonical_url_key("https://blog.github.com/2026/news");
         assert_eq!(k3, k4);
+    }
+
+    #[test]
+    fn test_settings_room_scene_default_and_update() {
+        let legacy_json = r#"{"theme_mode":"dark","sound_enabled":true,"haptics_enabled":true,"active_destination_id":null}"#;
+        let parsed: models::AppSettings = serde_json::from_str(legacy_json).unwrap();
+        assert_eq!(parsed.room_scene, "studio");
+
+        let mut db = models::AppDatabase::default();
+        assert_eq!(db.settings.room_scene, "studio");
+        db.settings.room_scene = "pantai".to_string();
+        let json = serde_json::to_string(&db.settings).unwrap();
+        let restored: models::AppSettings = serde_json::from_str(&json).unwrap();
+        assert_eq!(restored.room_scene, "pantai");
     }
 }

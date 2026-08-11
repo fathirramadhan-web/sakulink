@@ -316,6 +316,7 @@ class RustBridge {
     bool? hapticsEnabled,
     bool updateActiveDestination = false,
     String? activeDestinationId,
+    String? roomScene,
   }) {
     final dirPtr = dataDir.toNativeUtf8();
     final map = <String, dynamic>{};
@@ -325,6 +326,7 @@ class RustBridge {
     if (updateActiveDestination) {
       map['active_destination_id'] = activeDestinationId;
     }
+    if (roomScene != null) map['room_scene'] = roomScene;
     final reqPtr = jsonEncode(map).toNativeUtf8();
     try {
       final data = _consumeResponse(_updateSettings(dirPtr, reqPtr, _nowMs));

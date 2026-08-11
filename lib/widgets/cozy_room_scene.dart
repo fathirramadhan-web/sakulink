@@ -5,6 +5,7 @@ import 'package:sakulink/models/app_models.dart';
 import 'package:sakulink/state/app_controller.dart';
 import 'package:sakulink/theme/app_theme.dart';
 import 'package:sakulink/widgets/companion_painter.dart';
+import 'package:sakulink/widgets/room_backdrop_view.dart';
 
 class CozyRoomScene extends StatefulWidget {
   final CompanionConfig companion;
@@ -21,6 +22,7 @@ class CozyRoomScene extends StatefulWidget {
   final int savedCount;
   final int savedToday;
   final bool isDark;
+  final String roomScene;
   final VoidCallback onTapCompanion;
   final VoidCallback onPetCompanion;
   final VoidCallback onMoveLeft;
@@ -28,6 +30,7 @@ class CozyRoomScene extends StatefulWidget {
   final VoidCallback onToggleDance;
   final VoidCallback onToggleTheme;
   final VoidCallback onTapTemuanCard;
+  final VoidCallback onPickBackdrop;
 
   const CozyRoomScene({
     super.key,
@@ -45,6 +48,7 @@ class CozyRoomScene extends StatefulWidget {
     required this.savedCount,
     required this.savedToday,
     required this.isDark,
+    required this.roomScene,
     required this.onTapCompanion,
     required this.onPetCompanion,
     required this.onMoveLeft,
@@ -52,6 +56,7 @@ class CozyRoomScene extends StatefulWidget {
     required this.onToggleDance,
     required this.onToggleTheme,
     required this.onTapTemuanCard,
+    required this.onPickBackdrop,
   });
 
   @override
@@ -151,13 +156,6 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
       padding: const EdgeInsets.symmetric(horizontal: 18),
       child: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: p.isDark
-                ? [const Color(0xFF212529), const Color(0xFF1B1E21)]
-                : [const Color(0xFFF6EFE5), const Color(0xFFEDE3D4)],
-          ),
           borderRadius: BorderRadius.circular(32),
           border: Border.all(color: p.border, width: 1.2),
           boxShadow: [
@@ -184,9 +182,7 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                   clipBehavior: Clip.none,
                   children: [
                     Positioned.fill(
-                      child: CustomPaint(
-                        painter: _StudioTerrariumPainter(palette: p),
-                      ),
+                      child: RoomBackdropView(sceneId: widget.roomScene),
                     ),
                     Positioned(
                       left: 14,
@@ -200,24 +196,62 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                     Positioned(
                       right: 14,
                       top: 14,
-                      child: GestureDetector(
-                        onTap: widget.onToggleTheme,
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: p.bgElevated.withValues(alpha: 0.92),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: p.border),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GestureDetector(
+                            onTap: widget.onPickBackdrop,
+                            child: Container(
+                              height: 40,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 11),
+                              decoration: BoxDecoration(
+                                color: p.bgElevated.withValues(alpha: 0.92),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: p.border),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.wallpaper_outlined,
+                                    size: 17,
+                                    color: p.sage,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    'Latar',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: p.ink,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                          child: Icon(
-                            widget.isDark
-                                ? Icons.wb_sunny_outlined
-                                : Icons.nights_stay_outlined,
-                            size: 20,
-                            color: p.primary,
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: widget.onToggleTheme,
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: p.bgElevated.withValues(alpha: 0.92),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: p.border),
+                              ),
+                              child: Icon(
+                                widget.isDark
+                                    ? Icons.wb_sunny_outlined
+                                    : Icons.nights_stay_outlined,
+                                size: 20,
+                                color: p.primary,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                     AnimatedBuilder(
@@ -514,7 +548,13 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                           style: TextStyle(
                             fontSize: 12.5,
                             fontStyle: FontStyle.italic,
-                            color: p.muted,
+                            color: widget.roomScene == 'bintang'
+                                ? const Color(0xFFD6DAF2)
+                                : (widget.roomScene == 'taman' && !p.isDark
+                                    ? const Color(0xFF2E4034)
+                                    : (widget.roomScene == 'pantai' && !p.isDark
+                                        ? const Color(0xFF56422C)
+                                        : p.muted)),
                           ),
                         ),
                       ),
@@ -719,117 +759,5 @@ class _FloatingNote extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _StudioTerrariumPainter extends CustomPainter {
-  final SakuPalette palette;
-
-  _StudioTerrariumPainter({required this.palette});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final deskTop = size.height * 0.72;
-    canvas.drawRect(
-      Rect.fromLTWH(0, deskTop, size.width, size.height - deskTop),
-      Paint()
-        ..color = palette.isDark
-            ? const Color(0xFF282D32)
-            : const Color(0xFFE6D9C7),
-    );
-    canvas.drawLine(
-      Offset(0, deskTop),
-      Offset(size.width, deskTop),
-      Paint()
-        ..color = palette.border
-        ..strokeWidth = 1.5,
-    );
-
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(size.width * 0.5, deskTop + 8),
-        width: size.width * 0.82,
-        height: 24,
-      ),
-      Paint()
-        ..color = palette.sageSoft.withValues(alpha: palette.isDark ? 0.55 : 0.75),
-    );
-
-    final archRect = Rect.fromCenter(
-      center: Offset(size.width * 0.5, size.height * 0.34),
-      width: 112,
-      height: 118,
-    );
-    final archPath = Path()
-      ..moveTo(archRect.left, archRect.bottom)
-      ..lineTo(archRect.left, archRect.top + 52)
-      ..arcToPoint(
-        Offset(archRect.right, archRect.top + 52),
-        radius: const Radius.circular(56),
-      )
-      ..lineTo(archRect.right, archRect.bottom)
-      ..close();
-
-    canvas.drawPath(
-      archPath,
-      Paint()
-        ..color = palette.isDark
-            ? const Color(0xFF26303D)
-            : const Color(0xFFFBF3E4),
-    );
-    canvas.drawPath(
-      archPath,
-      Paint()
-        ..color = palette.border
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
-    );
-    canvas.drawCircle(
-      Offset(archRect.center.dx + 18, archRect.top + 42),
-      11,
-      Paint()
-        ..color = palette.isDark
-            ? const Color(0xFFF5E3C3)
-            : const Color(0xFFE8B86D),
-    );
-
-    final potCenter = Offset(size.width * 0.84, deskTop - 16);
-    final potPath = Path()
-      ..moveTo(potCenter.dx - 16, potCenter.dy - 10)
-      ..lineTo(potCenter.dx + 16, potCenter.dy - 10)
-      ..lineTo(potCenter.dx + 12, potCenter.dy + 16)
-      ..lineTo(potCenter.dx - 12, potCenter.dy + 16)
-      ..close();
-    canvas.drawPath(potPath, Paint()..color = palette.primary);
-
-    final stem = Paint()
-      ..color = palette.sage
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      Offset(potCenter.dx, potCenter.dy - 10),
-      Offset(potCenter.dx, potCenter.dy - 42),
-      stem,
-    );
-    final leaf = Paint()..color = palette.sage;
-    canvas.drawOval(
-      Rect.fromCenter(
-          center: Offset(potCenter.dx - 10, potCenter.dy - 28),
-          width: 15,
-          height: 9),
-      leaf,
-    );
-    canvas.drawOval(
-      Rect.fromCenter(
-          center: Offset(potCenter.dx + 10, potCenter.dy - 34),
-          width: 15,
-          height: 9),
-      leaf,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _StudioTerrariumPainter oldDelegate) {
-    return oldDelegate.palette.isDark != palette.isDark;
   }
 }

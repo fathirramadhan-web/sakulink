@@ -176,17 +176,71 @@ class CollectionFolder {
   }
 }
 
+class RoomSceneOption {
+  final String id;
+  final String label;
+  final String subtitle;
+
+  const RoomSceneOption({
+    required this.id,
+    required this.label,
+    required this.subtitle,
+  });
+
+  static const List<RoomSceneOption> presets = [
+    RoomSceneOption(
+      id: 'studio',
+      label: 'Studio Hangat',
+      subtitle: 'Jendela lengkung, meja kayu & tanaman pot',
+    ),
+    RoomSceneOption(
+      id: 'taman',
+      label: 'Taman Pagi',
+      subtitle: 'Bukit hijau, awan lembut & bunga liar',
+    ),
+    RoomSceneOption(
+      id: 'kafe',
+      label: 'Pojok Kafe',
+      subtitle: 'Lampu gantung hangat, rak bingkai & cangkir',
+    ),
+    RoomSceneOption(
+      id: 'pantai',
+      label: 'Pesisir Tenang',
+      subtitle: 'Ombak biru lembut, pasir pantai & payung santai',
+    ),
+    RoomSceneOption(
+      id: 'bintang',
+      label: 'Langit Malam',
+      subtitle: 'Bintang berkelip, planet bercincin & bulan sabit',
+    ),
+    RoomSceneOption(
+      id: 'baca',
+      label: 'Pojok Baca',
+      subtitle: 'Rak buku hangat, lampu baca & karpet nyaman',
+    ),
+  ];
+
+  static String labelFor(String id) {
+    for (final item in presets) {
+      if (item.id == id) return item.label;
+    }
+    return 'Studio Hangat';
+  }
+}
+
 class AppSettings {
   final String themeMode;
   final bool soundEnabled;
   final bool hapticsEnabled;
   final String? activeDestinationId;
+  final String roomScene;
 
   const AppSettings({
     required this.themeMode,
     required this.soundEnabled,
     required this.hapticsEnabled,
     required this.activeDestinationId,
+    this.roomScene = 'studio',
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -195,6 +249,7 @@ class AppSettings {
       soundEnabled: (json['sound_enabled'] as bool?) ?? false,
       hapticsEnabled: (json['haptics_enabled'] as bool?) ?? true,
       activeDestinationId: json['active_destination_id'] as String?,
+      roomScene: (json['room_scene'] as String?) ?? 'studio',
     );
   }
 }

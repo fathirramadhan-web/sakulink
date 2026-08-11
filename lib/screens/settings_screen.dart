@@ -2,11 +2,14 @@
 import 'package:sakulink/modals/backup_transfer_sheet.dart';
 import 'package:sakulink/modals/companion_studio_sheet.dart';
 import 'package:sakulink/modals/data_dialogs.dart';
+import 'package:sakulink/modals/room_backdrop_sheet.dart';
+import 'package:sakulink/models/app_models.dart';
 import 'package:sakulink/screens/privacy_screen.dart';
 import 'package:sakulink/state/app_controller.dart';
 import 'package:sakulink/theme/app_theme.dart';
 import 'package:sakulink/widgets/editorial_header.dart';
 import 'package:sakulink/widgets/interactive_companion.dart';
+import 'package:sakulink/widgets/room_backdrop_view.dart';
 
 class SettingsScreen extends StatelessWidget {
   final AppController controller;
@@ -38,10 +41,47 @@ class SettingsScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  InteractiveCompanion(
-                    controller: controller,
-                    size: 124,
-                    showSpeechCaption: true,
+                  Container(
+                    height: 160,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: p.border),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(19),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Positioned.fill(
+                            child: RoomBackdropView(
+                              sceneId: settings.roomScene,
+                            ),
+                          ),
+                          InteractiveCompanion(
+                            controller: controller,
+                            size: 124,
+                            showSpeechCaption: false,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    child: Text(
+                      controller.companionMessage,
+                      key: ValueKey(controller.companionMessage),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontStyle: FontStyle.italic,
+                        color: p.muted,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -91,6 +131,74 @@ class SettingsScreen extends StatelessWidget {
                           label: 'Urungkan',
                           labelColor: canUndo ? p.ink : p.muted,
                           onTap: canUndo ? controller.undoCompanion : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Divider(color: p.border, height: 1),
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => showRoomBackdropSheet(
+                      context,
+                      controller: controller,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 46,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: p.border),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(9),
+                            child: RoomBackdropView(
+                              sceneId: settings.roomScene,
+                              mini: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Latar belakang',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: p.ink,
+                                ),
+                              ),
+                              Text(
+                                RoomSceneOption.labelFor(settings.roomScene),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: p.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: p.primarySoft,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            'Ganti latar',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: p.primary,
+                            ),
+                          ),
                         ),
                       ],
                     ),

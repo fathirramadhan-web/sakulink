@@ -516,6 +516,16 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setRoomScene(String sceneId) {
+    final dir = _dataDir;
+    if (dir == null) return;
+    platform.hapticSelect(enabled: settings.hapticsEnabled);
+    bridge.updateSettings(dir, roomScene: sceneId);
+    _refreshAll();
+    showToast('Latar "${RoomSceneOption.labelFor(sceneId)}" dipilih.');
+    notifyListeners();
+  }
+
   Future<SaveBookmarkResult?> saveLink(String rawUrl) async {
     final dir = _dataDir;
     if (dir == null) return null;

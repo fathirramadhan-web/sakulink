@@ -4,6 +4,7 @@ import 'package:sakulink/modals/create_collection_sheet.dart';
 import 'package:sakulink/modals/destination_picker_sheet.dart';
 import 'package:sakulink/modals/duplicate_showcase_sheet.dart';
 import 'package:sakulink/modals/recent_findings_sheet.dart';
+import 'package:sakulink/modals/room_backdrop_sheet.dart';
 import 'package:sakulink/state/app_controller.dart';
 import 'package:sakulink/theme/app_theme.dart';
 import 'package:sakulink/widgets/cozy_room_scene.dart';
@@ -104,38 +105,8 @@ class _HomeScreenState extends State<HomeScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: p.sageSoft,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.touch_app_outlined,
-                              size: 14, color: p.sage),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              'Sentuh atau usap temanmu',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: p.sage,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
                   GestureDetector(
                     onTap: () => showCreateCollectionSheet(
                       context,
@@ -184,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
               savedCount: c.stats.totalSaved,
               savedToday: c.stats.savedToday,
               isDark: isDark,
+              roomScene: c.settings.roomScene,
               onTapCompanion: c.tapCompanion,
               onPetCompanion: c.petCompanion,
               onMoveLeft: c.moveCompanionLeft,
@@ -193,6 +165,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   c.toggleThemeQuick(MediaQuery.platformBrightnessOf(context)),
               onTapTemuanCard: () =>
                   showRecentFindingsSheet(context, controller: c),
+              onPickBackdrop: () =>
+                  showRoomBackdropSheet(context, controller: c),
             ),
             const SizedBox(height: 14),
             Padding(
