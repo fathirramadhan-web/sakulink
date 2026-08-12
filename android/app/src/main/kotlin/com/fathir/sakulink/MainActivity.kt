@@ -25,6 +25,7 @@ class MainActivity : FlutterActivity() {
     private var pendingBackupContent: String? = null
     private var pendingResult: MethodChannel.Result? = null
     private var sharedText: String? = null
+    private var methodChannel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,19 +34,24 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIncomingIntent(intent)
+        if (!sharedText.isNullOrBlank()) {
+            methodChannel?.invokeMethod("sharedTextAvailable", null)
+        }
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+        if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
             sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
         }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
-            .setMethodCallHandler { call, result ->
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+        methodChannel = channel
+        channel.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "openUrl" -> {
                         val url = call.argument<String>("url")

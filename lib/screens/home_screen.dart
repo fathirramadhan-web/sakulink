@@ -22,36 +22,65 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final _linkCtrl = TextEditingController();
   final _focusNode = FocusNode();
+  bool _consumeScheduled = false;
 
   @override
   void initState() {
     super.initState();
-    _linkCtrl.addListener(() {
-      if (mounted) setState(() {});
-    });
+    _linkCtrl.addListener(_onLinkTextChanged);
+    widget.controller.addListener(_onControllerChanged);
+    _scheduleConsumeRequests();
   }
 
   @override
   void didUpdateWidget(covariant HomeScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _consumeRequests();
+    if (widget.controller != oldWidget.controller) {
+      oldWidget.controller.removeListener(_onControllerChanged);
+      widget.controller.addListener(_onControllerChanged);
+    }
+    _scheduleConsumeRequests();
+  }
+
+  void _onLinkTextChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _onControllerChanged() {
+    _scheduleConsumeRequests();
+  }
+
+  void _scheduleConsumeRequests() {
+    if (_consumeScheduled) return;
+    final hasShare = widget.controller.pendingSharedUrl != null &&
+        !widget.controller.isSavingLink;
+    final wantsFocus = widget.controller.focusHomeInputRequested;
+    if (!hasShare && !wantsFocus) return;
+    _consumeScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _consumeScheduled = false;
+      if (!mounted) return;
+      _consumeRequests();
+    });
   }
 
   void _consumeRequests() {
-    final shared = widget.controller.takePendingSharedUrl();
-    if (shared != null && shared.isNotEmpty) {
-      _linkCtrl.text = shared;
-      _submitLink();
+    if (!widget.controller.isSavingLink) {
+      final shared = widget.controller.takePendingSharedUrl();
+      if (shared != null && shared.isNotEmpty) {
+        _linkCtrl.text = shared;
+        _submitLink();
+      }
     }
     if (widget.controller.takeFocusHomeInputRequest()) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focusNode.requestFocus();
-      });
+      _focusNode.requestFocus();
     }
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
+    _linkCtrl.removeListener(_onLinkTextChanged);
     _linkCtrl.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -88,7 +117,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    _consumeRequests();
     final c = widget.controller;
     final p = SakuPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;

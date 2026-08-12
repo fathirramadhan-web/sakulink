@@ -14,8 +14,14 @@ import 'package:sakulink/widgets/companion_painter.dart';
 import 'package:sakulink/widgets/interactive_companion.dart';
 
 class _TestPlatformService extends PlatformService {
+  String? nextSharedText;
+
   @override
-  Future<String?> consumeSharedText() async => null;
+  Future<String?> consumeSharedText() async {
+    final val = nextSharedText;
+    nextSharedText = null;
+    return val;
+  }
 
   @override
   Future<void> playTone(String kind, {required bool enabled}) async {}
@@ -418,6 +424,76 @@ void main() {
       }
 
       expect(ctrl.bridge.getState(tempDir.path).settings.roomScene, 'bintang');
+
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets(
+      'Share intent cold start and warm resume stay responsive without build-phase mutation',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_share_');
+    try {
+      final platform = _TestPlatformService()
+        ..nextSharedText = 'Catatan belanja hari ini';
+      final ctrl = AppController(
+        platform: platform,
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Format tautan tidak valid'), findsOneWidget);
+      expect(ctrl.stats.totalSaved, 0);
+
+      await tester.tap(find.text('Settings'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(ctrl.currentTab, 3);
+
+      platform.nextSharedText = 'https://shared-sample.invalid/artikel';
+      await ctrl.checkSharedIntent();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(tester.takeException(), isNull);
+      expect(ctrl.currentTab, 0);
+      expect(ctrl.stats.totalSaved, 1);
+
+      await tester.pump(const Duration(milliseconds: 1900));
+      expect(ctrl.mood, CompanionMood.happy);
+
+      await tester.tap(find.text('Saved'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('shared-sample.invalid'), findsWidgets);
+
+      platform.nextSharedText = 'https://shared-sample.invalid/artikel';
+      await ctrl.checkSharedIntent();
+      await tester.pump();
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Link sudah ada di sakumu'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.close_rounded).last);
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Link sudah ada di sakumu'), findsNothing);
 
       ctrl.dispose();
     } finally {

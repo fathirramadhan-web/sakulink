@@ -13,6 +13,14 @@ class PlatformService {
     }
   }
 
+  void listenForSharedIntent(void Function() onAvailable) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'sharedTextAvailable') {
+        onAvailable();
+      }
+    });
+  }
+
   Future<String?> consumeSharedText() async {
     try {
       return await _channel.invokeMethod<String>('consumeSharedText');

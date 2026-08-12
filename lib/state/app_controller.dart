@@ -177,6 +177,7 @@ class AppController extends ChangeNotifier {
     _refreshAll();
     _initialized = true;
     _scheduleSleep();
+    platform.listenForSharedIntent(checkSharedIntent);
     notifyListeners();
     await checkSharedIntent();
   }
