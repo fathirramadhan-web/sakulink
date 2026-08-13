@@ -832,6 +832,68 @@ mod tests {
         let (_, cols) = backup::apply_backup_json(&mut target, &raw, "merge", 9000).unwrap();
         assert_eq!(cols, 1);
         assert!(target.legacy.has_snapshot);
+
+        // Canonical duplicate detection during merge
+        let mut existing_db = models::AppDatabase::default();
+        existing_db.bookmarks.push(Bookmark {
+            id: "bm_orig".to_string(),
+            url: "https://rust-lang.org".to_string(),
+            domain: "rust-lang.org".to_string(),
+            title: "Rust".to_string(),
+            description: String::new(),
+            note: String::new(),
+            image_url: String::new(),
+            cached_image_path: String::new(),
+            collection_id: None,
+            is_favorite: false,
+            is_read: false,
+            is_archived: false,
+            deleted_at: None,
+            created_at: 1000,
+            updated_at: 1000,
+        });
+
+        let mut incoming_db = models::AppDatabase::default();
+        incoming_db.bookmarks.push(Bookmark {
+            id: "bm_dup_canonical".to_string(),
+            url: "http://www.rust-lang.org/".to_string(),
+            domain: "rust-lang.org".to_string(),
+            title: "Rust Dup".to_string(),
+            description: String::new(),
+            note: String::new(),
+            image_url: String::new(),
+            cached_image_path: String::new(),
+            collection_id: None,
+            is_favorite: false,
+            is_read: false,
+            is_archived: false,
+            deleted_at: None,
+            created_at: 2000,
+            updated_at: 2000,
+        });
+        incoming_db.bookmarks.push(Bookmark {
+            id: "bm_new_unique".to_string(),
+            url: "https://dart.dev".to_string(),
+            domain: "dart.dev".to_string(),
+            title: "Dart".to_string(),
+            description: String::new(),
+            note: String::new(),
+            image_url: String::new(),
+            cached_image_path: String::new(),
+            collection_id: None,
+            is_favorite: false,
+            is_read: false,
+            is_archived: false,
+            deleted_at: None,
+            created_at: 3000,
+            updated_at: 3000,
+        });
+        let merge_raw = backup::export_backup_json(&incoming_db, 6000).unwrap();
+        let (added_bms, _) =
+            backup::apply_backup_json(&mut existing_db, &merge_raw, "merge", 9500).unwrap();
+        assert_eq!(added_bms, 1);
+        assert_eq!(existing_db.bookmarks.len(), 2);
+        assert!(existing_db.bookmarks.iter().any(|b| b.id == "bm_new_unique"));
     }
 
     #[test]

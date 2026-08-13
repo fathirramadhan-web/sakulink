@@ -100,7 +100,13 @@ pub fn apply_backup_json(
 
     let mut added_bms = 0usize;
     for bm in env.bookmarks {
-        if !db.bookmarks.iter().any(|b| b.id == bm.id || b.url == bm.url) {
+        let bm_key = crate::metadata::canonical_url_key(&bm.url);
+        let exists = db.bookmarks.iter().any(|b| {
+            b.id == bm.id
+                || (b.deleted_at.is_none() == bm.deleted_at.is_none()
+                    && crate::metadata::canonical_url_key(&b.url) == bm_key)
+        });
+        if !exists {
             db.bookmarks.push(bm);
             added_bms += 1;
         }
