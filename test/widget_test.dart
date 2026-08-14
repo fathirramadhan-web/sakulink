@@ -500,4 +500,63 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Deep-jump from Me clears stale search input in Saved',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_search_');
+    try {
+      final ctrl = AppController(
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+      ctrl.bridge.addBookmark(
+        tempDir.path,
+        url: 'https://rust-lang.org',
+        title: 'Rust Language',
+      );
+      ctrl.bridge.addBookmark(
+        tempDir.path,
+        url: 'https://dart.dev',
+        title: 'Dart Language',
+      );
+      ctrl.resetFilters();
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.tap(find.text('Saved'));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      final searchField = find.descendant(
+        of: find.byType(SavedScreen),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(searchField, 'rust');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(ctrl.bookmarks.length, 1);
+      expect(tester.widget<TextField>(searchField).controller!.text, 'rust');
+
+      await tester.tap(find.text('Me'));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.tap(find.text('Disimpan hari ini'));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(ctrl.currentTab, 1);
+      expect(ctrl.query.search, '');
+      expect(ctrl.bookmarks.length, 2);
+      expect(tester.widget<TextField>(searchField).controller!.text, '');
+
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

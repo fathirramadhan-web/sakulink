@@ -24,7 +24,35 @@ class _SavedScreenState extends State<SavedScreen> {
   final _searchCtrl = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    _searchCtrl.text = widget.controller.query.search;
+    widget.controller.addListener(_syncSearchFromController);
+  }
+
+  @override
+  void didUpdateWidget(covariant SavedScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.controller != oldWidget.controller) {
+      oldWidget.controller.removeListener(_syncSearchFromController);
+      widget.controller.addListener(_syncSearchFromController);
+      _syncSearchFromController();
+    }
+  }
+
+  void _syncSearchFromController() {
+    final target = widget.controller.query.search;
+    if (_searchCtrl.text != target) {
+      _searchCtrl.value = TextEditingValue(
+        text: target,
+        selection: TextSelection.collapsed(offset: target.length),
+      );
+    }
+  }
+
+  @override
   void dispose() {
+    widget.controller.removeListener(_syncSearchFromController);
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -172,10 +200,6 @@ class _SavedScreenState extends State<SavedScreen> {
     for (final bm in items) {
       final bucket = _dateBucketLabel(bm.createdAt);
       grouped.putIfAbsent(bucket, () => []).add(bm);
-    }
-
-    if (_searchCtrl.text != q.search && _searchCtrl.text.isEmpty) {
-      _searchCtrl.text = q.search;
     }
 
     return Stack(
