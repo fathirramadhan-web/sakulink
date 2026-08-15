@@ -778,6 +778,22 @@ mod tests {
         assert_eq!(meta.title, "Artikel Desain & Terakota");
         assert_eq!(meta.description, "Catatan ringkas tentang tata letak.");
         assert_eq!(meta.image_url, "https://www.example.com/assets/cover.png");
+
+        let (upper_scheme, upper_dom) = metadata::normalize_url("HTTPS://Example.ORG/Path").unwrap();
+        assert_eq!(upper_scheme, "https://example.org/Path");
+        assert_eq!(upper_dom, "example.org");
+
+        let (upper_www, upper_www_dom) =
+            metadata::normalize_url("https://WWW.PYTHON.org").unwrap();
+        assert_eq!(upper_www, "https://www.python.org");
+        assert_eq!(upper_www_dom, "python.org");
+
+        assert!(metadata::normalize_url("javascript:alert(1.2)").is_err());
+        assert!(metadata::normalize_url("https://javascript:alert(1.2)").is_err());
+        assert!(metadata::normalize_url("mailto:user@example.com").is_err());
+        assert!(metadata::normalize_url("localhost:8080").is_err());
+        assert!(metadata::normalize_url("ftp://files.example.com/a.zip").is_err());
+        assert!(metadata::normalize_url("https://example.com:8080/docs").is_ok());
     }
 
     #[test]
@@ -912,6 +928,9 @@ mod tests {
         let k3 = metadata::canonical_url_key("https://blog.github.com/2026/news/");
         let k4 = metadata::canonical_url_key("https://blog.github.com/2026/news");
         assert_eq!(k3, k4);
+        let k5 = metadata::canonical_url_key("HTTPS://WWW.PYTHON.ORG/");
+        let k6 = metadata::canonical_url_key("http://python.org");
+        assert_eq!(k5, k6);
     }
 
     #[test]

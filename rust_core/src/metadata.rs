@@ -1,59 +1,132 @@
 ﻿use crate::models::LinkMetadata;
 
+fn strip_http_scheme_ci(input: &str) -> Option<(&'static str, &str)> {
+    if input.len() >= 8 && input[..8].eq_ignore_ascii_case("https://") {
+        Some(("https://", &input[8..]))
+    } else if input.len() >= 7 && input[..7].eq_ignore_ascii_case("http://") {
+        Some(("http://", &input[7..]))
+    } else {
+        None
+    }
+}
+
+fn is_valid_port(port: &str) -> bool {
+    !port.is_empty()
+        && port.bytes().all(|b| b.is_ascii_digit())
+        && port.parse::<u16>().map(|p| p > 0).unwrap_or(false)
+}
+
+fn is_valid_host(host: &str) -> bool {
+    if host.is_empty() || !host.contains('.') || host.starts_with('.') || host.ends_with('.') {
+        return false;
+    }
+    if host.contains("..") {
+        return false;
+    }
+    let labels: Vec<&str> = host.split('.').collect();
+    if labels.len() < 2 {
+        return false;
+    }
+    for label in &labels {
+        if label.is_empty()
+            || label.starts_with('-')
+            || label.ends_with('-')
+            || !label
+                .chars()
+                .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+        {
+            return false;
+        }
+    }
+    if labels.iter().all(|l| l.bytes().all(|b| b.is_ascii_digit())) {
+        return labels.len() == 4 && labels.iter().all(|l| l.parse::<u8>().is_ok());
+    }
+    let tld = labels.last().copied().unwrap_or("");
+    tld.len() >= 2 && tld.chars().any(|c| c.is_alphabetic())
+}
+
 pub fn normalize_url(raw: &str) -> Result<(String, String), String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Err("URL tidak boleh kosong".to_string());
     }
+    if trimmed.chars().any(|c| c.is_whitespace()) {
+        return Err("Format tautan tidak valid".to_string());
+    }
 
-    let with_scheme = if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
-        trimmed.to_string()
-    } else if trimmed.contains("://") {
-        return Err("Gunakan tautan http atau https".to_string());
+    let (scheme, after_scheme) = if let Some((s, rest)) = strip_http_scheme_ci(trimmed) {
+        (s, rest)
+    } else if let Some(pos) = trimmed.find("://") {
+        let before = &trimmed[..pos];
+        if !before.contains('/') && !before.contains('?') && !before.contains('#') {
+            return Err("Gunakan tautan http atau https".to_string());
+        }
+        ("https://", trimmed)
     } else {
-        format!("https://{}", trimmed)
+        let first_seg = trimmed.split(['/', '?', '#']).next().unwrap_or("");
+        if let Some((_, after_colon)) = first_seg.split_once(':') {
+            if !is_valid_port(after_colon) {
+                return Err("Format tautan tidak valid".to_string());
+            }
+        }
+        ("https://", trimmed)
     };
 
-    let without_scheme = with_scheme
-        .strip_prefix("https://")
-        .or_else(|| with_scheme.strip_prefix("http://"))
-        .unwrap_or(&with_scheme);
-
-    let host_port = without_scheme
+    let host_port = after_scheme
         .split(['/', '?', '#'])
         .next()
         .unwrap_or("")
         .trim();
 
-    if host_port.is_empty() || !host_port.contains('.') || host_port.contains(' ') {
+    if host_port.is_empty() || host_port.contains('@') {
         return Err("Format tautan tidak valid".to_string());
     }
 
-    let host = host_port.split(':').next().unwrap_or(host_port);
-    let clean_domain = host.strip_prefix("www.").unwrap_or(host).to_lowercase();
+    let (host, port_suffix) = match host_port.split_once(':') {
+        Some((h, port_str)) => {
+            if !is_valid_port(port_str) {
+                return Err("Format tautan tidak valid".to_string());
+            }
+            (h, format!(":{}", port_str))
+        }
+        None => (host_port, String::new()),
+    };
 
-    Ok((with_scheme, clean_domain))
+    if !is_valid_host(host) {
+        return Err("Format tautan tidak valid".to_string());
+    }
+
+    let host_lower = host.to_lowercase();
+    let clean_domain = host_lower
+        .strip_prefix("www.")
+        .unwrap_or(&host_lower)
+        .to_string();
+    let rest = &after_scheme[host_port.len()..];
+    let normalized_url = format!("{}{}{}{}", scheme, host_lower, port_suffix, rest);
+
+    Ok((normalized_url, clean_domain))
 }
 
 pub fn canonical_url_key(raw: &str) -> String {
     let trimmed = raw.trim();
-    let without_scheme = trimmed
-        .strip_prefix("https://")
-        .or_else(|| trimmed.strip_prefix("http://"))
-        .unwrap_or(trimmed);
-    let without_www = without_scheme.strip_prefix("www.").unwrap_or(without_scheme);
-    let (main_part, fragment) = match without_www.split_once('#') {
+    let without_scheme = match strip_http_scheme_ci(trimmed) {
+        Some((_, rest)) => rest,
+        None => trimmed,
+    };
+    let (main_part, fragment) = match without_scheme.split_once('#') {
         Some((m, f)) => (m, Some(f)),
-        None => (without_www, None),
+        None => (without_scheme, None),
     };
     let (path_part, query) = match main_part.split_once('?') {
         Some((p, q)) => (p, Some(q)),
         None => (main_part, None),
     };
-    let (host, rest) = match path_part.split_once('/') {
-        Some((h, r)) => (h.to_lowercase(), format!("/{}", r)),
-        None => (path_part.to_lowercase(), String::new()),
+    let (host_raw, rest) = match path_part.split_once('/') {
+        Some((h, r)) => (h, format!("/{}", r)),
+        None => (path_part, String::new()),
     };
+    let host_lower = host_raw.to_lowercase();
+    let host = host_lower.strip_prefix("www.").unwrap_or(&host_lower);
     let clean_rest = rest.trim_end_matches('/');
     let mut out = format!("{}{}", host, clean_rest);
     if let Some(q) = query {
@@ -262,21 +335,17 @@ fn extract_attr(orig_tag: &str, low_tag: &str, attr_name: &str) -> Option<String
 
 fn resolve_relative_url(base_url: &str, target: &str) -> String {
     let t = target.trim();
-    if t.starts_with("http://") || t.starts_with("https://") {
+    if strip_http_scheme_ci(t).is_some() {
         return t.to_string();
     }
-    let scheme = if base_url.starts_with("http://") {
-        "http:"
-    } else {
-        "https:"
+    let scheme = match strip_http_scheme_ci(base_url) {
+        Some(("http://", _)) => "http:",
+        _ => "https:",
     };
     if t.starts_with("//") {
         return format!("{}{}", scheme, t);
     }
-    let origin = if let Some(after_scheme) = base_url
-        .strip_prefix("https://")
-        .or_else(|| base_url.strip_prefix("http://"))
-    {
+    let origin = if let Some((_, after_scheme)) = strip_http_scheme_ci(base_url) {
         let host = after_scheme.split('/').next().unwrap_or("");
         format!("{}//{}", scheme, host)
     } else {
