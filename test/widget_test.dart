@@ -3,6 +3,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakulink/main.dart';
+import 'package:sakulink/modals/bookmark_actions_sheet.dart';
+import 'package:sakulink/modals/filter_sort_sheet.dart';
 import 'package:sakulink/screens/home_screen.dart';
 import 'package:sakulink/screens/me_screen.dart';
 import 'package:sakulink/screens/saved_screen.dart';
@@ -553,6 +555,111 @@ void main() {
       expect(ctrl.query.search, '');
       expect(ctrl.bookmarks.length, 2);
       expect(tester.widget<TextField>(searchField).controller!.text, '');
+
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets(
+      'Move collection sheet scrolls long list and renders clean subfolder prefix',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_movecol_');
+    try {
+      final ctrl = AppController(
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+      final desain = ctrl.createCollection(name: 'Desain')!;
+      ctrl.createCollection(name: 'Tipografi', parentId: desain.id);
+      ctrl.createCollection(name: 'Ilustrasi', parentId: desain.id);
+      for (var i = 1; i <= 7; i++) {
+        ctrl.createCollection(name: 'Koleksi $i');
+      }
+      final podcast = ctrl.createCollection(name: 'Podcast')!;
+      final saved = ctrl.bridge.addBookmark(
+        tempDir.path,
+        url: 'https://example.org',
+        title: 'Contoh Link',
+      );
+      ctrl.resetFilters();
+
+      (bool, String?)? picked;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: ElevatedButton(
+                  onPressed: () async {
+                    picked = await showMoveCollectionDialog(
+                      context,
+                      controller: ctrl,
+                      currentId: saved.bookmark.collectionId,
+                    );
+                  },
+                  child: const Text('Buka pindah'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Buka pindah'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Pindah ke koleksi'), findsOneWidget);
+      expect(find.text('└ Tipografi'), findsOneWidget);
+      expect(find.text('└ Ilustrasi'), findsOneWidget);
+      expect(find.textContaining('â'), findsNothing);
+
+      await tester.drag(find.byType(ListView).last, const Offset(0, -450));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.ensureVisible(find.text('Podcast'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.text('Podcast'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(picked, (true, podcast.id));
+
+      // Also verify FilterSortSheet renders clean tree prefix without mojibake.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: ElevatedButton(
+                  onPressed: () => showFilterSortSheet(context, controller: ctrl),
+                  child: const Text('Buka filter'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Buka filter'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.tap(find.textContaining('Semua bookmark').last);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.textContaining('  └ Tipografi'), findsWidgets);
+      expect(find.textContaining('â'), findsNothing);
 
       ctrl.dispose();
     } finally {

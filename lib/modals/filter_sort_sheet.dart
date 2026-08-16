@@ -88,7 +88,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
     final stats = widget.controller.stats;
-    final cols = widget.controller.collections;
+    final cols = CollectionFolder.flattenHierarchy(widget.controller.collections);
 
     return Container(
       decoration: BoxDecoration(
@@ -198,7 +198,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
                         DropdownMenuItem(
                           value: 'col:${c.id}',
                           child: Text(
-                            '${c.parentId != null ? '  â”” ' : ''}${c.name} (${c.itemCount})',
+                            '${c.parentId != null ? '  └ ' : ''}${c.name} (${c.itemCount})',
                           ),
                         ),
                     ],

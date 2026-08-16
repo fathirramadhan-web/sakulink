@@ -174,6 +174,26 @@ class CollectionFolder {
       itemCount: (json['item_count'] as num?)?.toInt() ?? 0,
     );
   }
+
+  /// Orders root collections followed immediately by their child subfolders.
+  static List<CollectionFolder> flattenHierarchy(List<CollectionFolder> cols) {
+    final ordered = <CollectionFolder>[];
+    final seen = <String>{};
+    for (final main in cols.where((c) => c.parentId == null)) {
+      ordered.add(main);
+      seen.add(main.id);
+      for (final sub in cols.where((s) => s.parentId == main.id)) {
+        ordered.add(sub);
+        seen.add(sub.id);
+      }
+    }
+    for (final extra in cols) {
+      if (!seen.contains(extra.id)) {
+        ordered.add(extra);
+      }
+    }
+    return ordered;
+  }
 }
 
 class RoomSceneOption {

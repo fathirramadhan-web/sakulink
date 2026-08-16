@@ -310,7 +310,9 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
-    final cols = widget.controller.collections;
+    final cols = CollectionFolder.flattenHierarchy(widget.controller.collections);
+    final safeCollectionId =
+        cols.any((c) => c.id == _collectionId) ? _collectionId : null;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -453,7 +455,7 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String?>(
-                      value: _collectionId,
+                      value: safeCollectionId,
                       isExpanded: true,
                       dropdownColor: p.bgElevated,
                       items: [
@@ -465,7 +467,7 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
                           DropdownMenuItem<String?>(
                             value: c.id,
                             child: Text(
-                              '${c.parentId != null ? 'â”” ' : ''}${c.name}',
+                              '${c.parentId != null ? '└ ' : ''}${c.name}',
                             ),
                           ),
                       ],
@@ -567,49 +569,74 @@ Future<(bool, String?)> showMoveCollectionDialog(
 }) async {
   final res = await showModalBottomSheet<(bool, String?)>(
     context: context,
+    isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) {
       final p = SakuPalette.of(ctx);
-      final cols = controller.collections;
-      return Container(
-        decoration: BoxDecoration(
+      final cols = CollectionFolder.flattenHierarchy(controller.collections);
+      return ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(ctx).size.height * 0.78,
+        ),
+        child: Material(
           color: p.bg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
+          clipBehavior: Clip.antiAlias,
+          child: SafeArea(
+            top: false,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Pindah ke koleksi',
-                  style: SakuTheme.serif(ctx, size: 24),
-                ),
-                const SizedBox(height: 12),
-                ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  tileColor: currentId == null ? p.sageSoft : p.card,
-                  leading: Icon(Icons.inbox_rounded, color: p.primary),
-                  title: const Text('Masuk'),
-                  onTap: () => Navigator.of(ctx).pop((true, null)),
-                ),
-                for (final c in cols) ...[
-                  const SizedBox(height: 6),
-                  ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                const SizedBox(height: 10),
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: p.border,
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                    tileColor: currentId == c.id ? p.sageSoft : p.card,
-                    leading: Icon(Icons.folder_outlined, color: p.sage),
-                    title: Text('${c.parentId != null ? 'â”” ' : ''}${c.name}'),
-                    onTap: () => Navigator.of(ctx).pop((true, c.id)),
                   ),
-                ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 12),
+                  child: Text(
+                    'Pindah ke koleksi',
+                    style: SakuTheme.serif(ctx, size: 24),
+                  ),
+                ),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
+                    children: [
+                      ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        tileColor: currentId == null ? p.sageSoft : p.card,
+                        leading: Icon(Icons.inbox_rounded, color: p.primary),
+                        title: const Text('Masuk'),
+                        onTap: () => Navigator.of(ctx).pop((true, null)),
+                      ),
+                      for (final c in cols) ...[
+                        const SizedBox(height: 6),
+                        ListTile(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          tileColor: currentId == c.id ? p.sageSoft : p.card,
+                          leading: Icon(Icons.folder_outlined, color: p.sage),
+                          title: Text(
+                            '${c.parentId != null ? '└ ' : ''}${c.name}',
+                          ),
+                          onTap: () => Navigator.of(ctx).pop((true, c.id)),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
