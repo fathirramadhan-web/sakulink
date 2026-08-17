@@ -666,4 +666,45 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  test('Deleting parent collection resets active subfolder filter', () async {
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_delparent_');
+    try {
+      final ctrl = AppController(
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      final desain = ctrl.createCollection(name: 'Desain')!;
+      final tipografi =
+          ctrl.createCollection(name: 'Tipografi', parentId: desain.id)!;
+      ctrl.bridge.addBookmark(
+        tempDir.path,
+        url: 'https://design.example.com',
+        title: 'Design',
+        collectionId: desain.id,
+      );
+      ctrl.bridge.addBookmark(
+        tempDir.path,
+        url: 'https://type.example.com',
+        title: 'Type',
+        collectionId: tipografi.id,
+      );
+      ctrl.setActiveDestination(tipografi.id);
+      ctrl.updateQuery(collectionId: () => tipografi.id);
+      expect(ctrl.bookmarks.length, 1);
+
+      ctrl.deleteCollection(desain.id);
+      expect(ctrl.query.collectionId, isNull);
+      expect(ctrl.settings.activeDestinationId, isNull);
+      expect(ctrl.collections, isEmpty);
+      expect(ctrl.bookmarks.length, 2);
+      expect(ctrl.stats.inboxCount, 2);
+
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

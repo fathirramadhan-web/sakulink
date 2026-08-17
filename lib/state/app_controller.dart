@@ -207,6 +207,10 @@ class AppController extends ChangeNotifier {
     final dir = _dataDir;
     if (dir == null) return;
     _state = bridge.getState(dir);
+    if (_query.collectionId != null &&
+        !_state.collections.any((c) => c.id == _query.collectionId)) {
+      _query = _query.copyWith(collectionId: () => null);
+    }
     _bookmarks = bridge.queryBookmarks(dir, _query);
     _selectedIds.removeWhere((id) => !_bookmarks.any((b) => b.id == id));
   }
@@ -798,8 +802,13 @@ class AppController extends ChangeNotifier {
   void deleteCollection(String collectionId) {
     final dir = _dataDir;
     if (dir == null) return;
+    final deletedIds = <String>{
+      collectionId,
+      for (final col in collections)
+        if (col.parentId == collectionId) col.id,
+    };
     bridge.deleteCollection(dir, collectionId);
-    if (_query.collectionId == collectionId) {
+    if (_query.collectionId != null && deletedIds.contains(_query.collectionId)) {
       _query = _query.copyWith(collectionId: () => null);
     }
     _refreshAll();
