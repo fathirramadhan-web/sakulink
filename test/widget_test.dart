@@ -707,4 +707,75 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Sibling subfolder chips remain visible when selecting a child',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_subchips_');
+    try {
+      final ctrl = AppController(
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      final desain = ctrl.createCollection(name: 'Desain')!;
+      final tipografi =
+          ctrl.createCollection(name: 'Tipografi', parentId: desain.id)!;
+      final ilustrasi =
+          ctrl.createCollection(name: 'Ilustrasi', parentId: desain.id)!;
+      ctrl.bridge.addBookmark(
+        tempDir.path,
+        url: 'https://type.example.com',
+        title: 'Type Guide',
+        collectionId: tipografi.id,
+      );
+      ctrl.bridge.addBookmark(
+        tempDir.path,
+        url: 'https://illus.example.com',
+        title: 'Illus Guide',
+        collectionId: ilustrasi.id,
+      );
+      ctrl.resetFilters();
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.tap(find.text('Saved'));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.tap(find.text('Desain'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('Tipografi (1)'), findsOneWidget);
+      expect(find.text('Ilustrasi (1)'), findsOneWidget);
+      expect(ctrl.bookmarks.length, 2);
+
+      await tester.tap(find.text('Tipografi (1)'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(ctrl.query.collectionId, tipografi.id);
+      expect(ctrl.bookmarks.length, 1);
+      expect(find.text('Tipografi (1)'), findsOneWidget);
+      expect(find.text('Ilustrasi (1)'), findsOneWidget);
+
+      await tester.tap(find.text('Ilustrasi (1)'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(ctrl.query.collectionId, ilustrasi.id);
+      expect(ctrl.bookmarks.length, 1);
+      expect(find.text('Tipografi (1)'), findsOneWidget);
+
+      await tester.tap(find.text('Ilustrasi (1)'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(ctrl.query.collectionId, desain.id);
+      expect(ctrl.bookmarks.length, 2);
+
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

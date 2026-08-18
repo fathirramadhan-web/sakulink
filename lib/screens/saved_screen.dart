@@ -190,10 +190,15 @@ class _SavedScreenState extends State<SavedScreen> {
     final items = c.bookmarks;
     final mainCollections =
         c.collections.where((col) => col.parentId == null).toList();
-    final activeSubfolders = q.collectionId == null
+    final selectedCol = q.collectionId == null
+        ? null
+        : c.collections.where((col) => col.id == q.collectionId).firstOrNull;
+    final activeParentId =
+        selectedCol == null ? null : (selectedCol.parentId ?? selectedCol.id);
+    final activeSubfolders = activeParentId == null
         ? <CollectionFolder>[]
         : c.collections
-            .where((col) => col.parentId == q.collectionId)
+            .where((col) => col.parentId == activeParentId)
             .toList();
 
     final grouped = <String, List<Bookmark>>{};
@@ -535,7 +540,7 @@ class _SavedScreenState extends State<SavedScreen> {
                           title: col.name,
                           count: col.itemCount,
                           companion: col.guardian,
-                          selected: q.collectionId == col.id,
+                          selected: activeParentId == col.id,
                           onTap: () => c.updateQuery(
                             scope: 'all',
                             collectionId: () => col.id,
@@ -585,21 +590,39 @@ class _SavedScreenState extends State<SavedScreen> {
                     padding: const EdgeInsets.fromLTRB(22, 6, 22, 4),
                     child: Wrap(
                       spacing: 8,
+                      runSpacing: 6,
                       children: [
                         for (final sub in activeSubfolders)
-                          ActionChip(
-                            avatar: CompanionWidget(
-                              config: sub.guardian,
-                              size: 20,
-                              showPocketShadow: false,
-                            ),
-                            label: Text('${sub.name} (${sub.itemCount})'),
-                            backgroundColor: p.sageSoft,
-                            side: BorderSide(color: p.border),
-                            onPressed: () => c.updateQuery(
-                              scope: 'all',
-                              collectionId: () => sub.id,
-                            ),
+                          Builder(
+                            builder: (_) {
+                              final isSubSelected = q.collectionId == sub.id;
+                              return ActionChip(
+                                avatar: CompanionWidget(
+                                  config: sub.guardian,
+                                  size: 20,
+                                  showPocketShadow: false,
+                                ),
+                                label: Text(
+                                  '${sub.name} (${sub.itemCount})',
+                                  style: TextStyle(
+                                    fontWeight: isSubSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: isSubSelected ? p.primary : p.ink,
+                                  ),
+                                ),
+                                backgroundColor:
+                                    isSubSelected ? p.primarySoft : p.sageSoft,
+                                side: BorderSide(
+                                  color: isSubSelected ? p.primary : p.border,
+                                ),
+                                onPressed: () => c.updateQuery(
+                                  scope: 'all',
+                                  collectionId: () =>
+                                      isSubSelected ? activeParentId : sub.id,
+                                ),
+                              );
+                            },
                           ),
                       ],
                     ),
