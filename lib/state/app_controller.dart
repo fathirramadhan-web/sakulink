@@ -278,6 +278,12 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  int countBookmarksForQuery(BookmarkQuery query) {
+    final dir = _dataDir;
+    if (dir == null) return 0;
+    return bridge.queryBookmarks(dir, query).length;
+  }
+
   void toggleSelectionMode() {
     _isSelecting = !_isSelecting;
     if (!_isSelecting) {

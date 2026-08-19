@@ -29,6 +29,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
   late String? _collectionId;
   late String _status;
   late String _sort;
+  late int _previewCount;
 
   @override
   void initState() {
@@ -38,6 +39,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
     _collectionId = q.collectionId;
     _status = q.status;
     _sort = q.sort;
+    _previewCount = _computePreviewCount();
   }
 
   String get _scopeKey {
@@ -54,10 +56,11 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
         _scope = key;
         _collectionId = null;
       }
+      _previewCount = _computePreviewCount();
     });
   }
 
-  int _previewCount() {
+  int _computePreviewCount() {
     final q = BookmarkQuery(
       search: widget.controller.query.search,
       scope: _scope,
@@ -65,23 +68,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
       status: _status,
       sort: _sort,
     );
-    return widget.controller.bookmarks.isEmpty &&
-            q.scope == widget.controller.query.scope &&
-            q.collectionId == widget.controller.query.collectionId &&
-            q.status == widget.controller.query.status
-        ? 0
-        : _countWithQuery(q);
-  }
-
-  int _countWithQuery(BookmarkQuery q) {
-    final prev = widget.controller.query;
-    if (prev.scope == q.scope &&
-        prev.collectionId == q.collectionId &&
-        prev.status == q.status &&
-        prev.search == q.search) {
-      return widget.controller.bookmarks.length;
-    }
-    return widget.controller.stats.totalSaved;
+    return widget.controller.countBookmarksForQuery(q);
   }
 
   @override
@@ -240,7 +227,10 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
                         color: _status == item.$1 ? p.ink : p.muted,
                         fontWeight: FontWeight.w600,
                       ),
-                      onSelected: (_) => setState(() => _status = item.$1),
+                      onSelected: (_) => setState(() {
+                        _status = item.$1;
+                        _previewCount = _computePreviewCount();
+                      }),
                     ),
                 ],
               ),
@@ -290,6 +280,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
                         _collectionId = null;
                         _status = 'all';
                         _sort = 'newest';
+                        _previewCount = _computePreviewCount();
                       });
                     },
                     child: Text(
@@ -323,7 +314,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
                       ),
                     ),
                     child: Text(
-                      'Lihat ${_previewCount()} link',
+                      'Lihat $_previewCount link',
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,

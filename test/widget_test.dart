@@ -778,4 +778,84 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('FilterSortSheet previews accurate link count before applying',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_filtercnt_');
+    try {
+      final ctrl = AppController(
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      final bm1 = ctrl.bridge
+          .addBookmark(tempDir.path, url: 'https://one.example.com', title: 'One')
+          .bookmark;
+      ctrl.bridge
+          .addBookmark(tempDir.path, url: 'https://two.example.com', title: 'Two');
+      ctrl.bridge.updateBookmark(tempDir.path, {
+        'id': bm1.id,
+        'is_favorite': true,
+      });
+      ctrl.resetFilters();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: ElevatedButton(
+                  onPressed: () => showFilterSortSheet(context, controller: ctrl),
+                  child: const Text('Buka filter'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Buka filter'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Lihat 2 link'), findsOneWidget);
+
+      await tester.tap(find.textContaining('Semua bookmark').last);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.tap(find.text('Arsip (0)').last);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Lihat 0 link'), findsOneWidget);
+
+      await tester.tap(find.byType(DropdownButton<String>).first);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.tap(find.text('Semua bookmark (2)').last);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.tap(find.text('Favorit').last);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Lihat 1 link'), findsOneWidget);
+
+      await tester.tap(find.text('Reset'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Lihat 2 link'), findsOneWidget);
+
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }
