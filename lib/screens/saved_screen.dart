@@ -817,37 +817,57 @@ class _SavedScreenState extends State<SavedScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        '${c.selectedIds.length} dipilih',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: p.ink,
+                  LayoutBuilder(
+                    builder: (context, constraints) => FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: constraints.maxWidth,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '${c.selectedIds.length} dipilih',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: p.ink,
+                              ),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const SizedBox(width: 12),
+                                GestureDetector(
+                                  onTap: c.clearSelection,
+                                  child: Text(
+                                    'Batal pilih semua',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      color: p.muted,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                GestureDetector(
+                                  onTap: c.toggleSelectionMode,
+                                  child: Text(
+                                    'Selesai',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: p.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                      const Spacer(),
-                      GestureDetector(
-                        onTap: c.clearSelection,
-                        child: Text(
-                          'Batal pilih semua',
-                          style: TextStyle(fontSize: 13.5, color: p.muted),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      GestureDetector(
-                        onTap: c.toggleSelectionMode,
-                        child: Text(
-                          'Selesai',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: p.primary,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Row(

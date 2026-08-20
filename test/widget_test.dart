@@ -858,4 +858,52 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Batch unarchive from archive view displays confirmation toast',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_unarchive_');
+    try {
+      final ctrl = AppController(
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      final bm = ctrl.bridge
+          .addBookmark(
+            tempDir.path,
+            url: 'https://archive.example.com',
+            title: 'Archived Item',
+          )
+          .bookmark;
+      ctrl.bridge.updateBookmark(tempDir.path, {
+        'id': bm.id,
+        'is_archived': true,
+      });
+      ctrl.jumpToSavedFilter(scope: 'archived');
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.tap(find.text('Pilih'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.text('Archived Item'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.text('Keluarkan'));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(ctrl.toastMessage, '1 temuan dikeluarkan dari Arsip.');
+      expect(find.text('1 temuan dikeluarkan dari Arsip.'), findsOneWidget);
+
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

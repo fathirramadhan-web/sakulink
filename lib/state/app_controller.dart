@@ -759,6 +759,9 @@ class AppController extends ChangeNotifier {
       case 'archive':
         showToast('$count temuan diarsipkan.');
         break;
+      case 'unarchive':
+        showToast('$count temuan dikeluarkan dari Arsip.');
+        break;
       case 'trash':
         showToast('$count temuan dipindahkan ke Sampah.');
         break;
