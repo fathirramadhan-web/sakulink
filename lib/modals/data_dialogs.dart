@@ -178,3 +178,87 @@ Future<void> showLegacyRecoveryDialog(
     },
   );
 }
+
+Future<void> showEmptyTrashDialog(
+  BuildContext context, {
+  required AppController controller,
+}) {
+  final count = controller.stats.trashCount;
+  if (count <= 0) return Future.value();
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) {
+      final p = SakuPalette.of(ctx);
+      return Container(
+        decoration: BoxDecoration(
+          color: p.bg,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Kosongkan Sampah?',
+                  style: SakuTheme.serif(ctx, size: 26),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '$count temuan di Sampah akan dihapus permanen dan tidak dapat dipulihkan kembali.',
+                  style: TextStyle(fontSize: 14, color: p.muted, height: 1.45),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 22, vertical: 14),
+                        side: BorderSide(color: p.border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                      child: Text('Batal', style: TextStyle(color: p.ink)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(ctx).pop();
+                          controller.emptyTrash();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: p.danger,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(22),
+                          ),
+                        ),
+                        child: const Text(
+                          'Hapus permanen',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

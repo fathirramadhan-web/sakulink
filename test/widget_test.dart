@@ -906,4 +906,73 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Empty trash requires confirmation before permanent deletion',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_emptytrash_');
+    try {
+      final ctrl = AppController(
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      final b1 = ctrl.bridge
+          .addBookmark(tempDir.path, url: 'https://t1.example.com', title: 'T1')
+          .bookmark;
+      final b2 = ctrl.bridge
+          .addBookmark(tempDir.path, url: 'https://t2.example.com', title: 'T2')
+          .bookmark;
+      ctrl.bridge.updateBookmark(tempDir.path, {
+        'id': b1.id,
+        'move_to_trash': true,
+      });
+      ctrl.bridge.updateBookmark(tempDir.path, {
+        'id': b2.id,
+        'move_to_trash': true,
+      });
+      ctrl.jumpToSavedFilter(scope: 'trash');
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(ctrl.stats.trashCount, 2);
+
+      await tester.tap(find.text('Kosongkan Sampah'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Kosongkan Sampah?'), findsOneWidget);
+      expect(ctrl.stats.trashCount, 2);
+
+      await tester.tap(find.text('Batal'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(ctrl.stats.trashCount, 2);
+
+      await tester.tap(find.text('Kosongkan Sampah'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.tap(find.text('Hapus permanen'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(ctrl.stats.trashCount, 0);
+      expect(find.text('Sampah masih bersih.'), findsOneWidget);
+      expect(ctrl.toastMessage, '2 item di Sampah dihapus permanen.');
+
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

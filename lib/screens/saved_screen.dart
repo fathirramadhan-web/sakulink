@@ -2,6 +2,7 @@
 import 'package:sakulink/modals/bookmark_actions_sheet.dart';
 import 'package:sakulink/modals/companion_studio_sheet.dart';
 import 'package:sakulink/modals/create_collection_sheet.dart';
+import 'package:sakulink/modals/data_dialogs.dart';
 import 'package:sakulink/modals/filter_sort_sheet.dart';
 import 'package:sakulink/models/app_models.dart';
 import 'package:sakulink/state/app_controller.dart';
@@ -430,13 +431,18 @@ class _SavedScreenState extends State<SavedScreen> {
                         ),
                         const SizedBox(height: 14),
                         GestureDetector(
-                          onTap: items.isEmpty ? null : c.emptyTrash,
+                          onTap: c.stats.trashCount == 0
+                              ? null
+                              : () => showEmptyTrashDialog(
+                                    context,
+                                    controller: c,
+                                  ),
                           child: Text(
                             'Kosongkan Sampah',
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: items.isEmpty
+                              color: c.stats.trashCount == 0
                                   ? p.muted.withValues(alpha: 0.5)
                                   : p.danger,
                             ),
