@@ -975,4 +975,67 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('FannedPocketDeck closes when tapping outer barrier scrim',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_deckscrim_');
+    try {
+      final ctrl = AppController(
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.tap(find.text('TEMUAN'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Kantongmu masih lapang'), findsOneWidget);
+
+      await tester.tap(find.text('Kantongmu masih lapang'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Kantongmu masih lapang'), findsOneWidget);
+
+      await tester.tapAt(const Offset(216, 80));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Kantongmu masih lapang'), findsNothing);
+
+      ctrl.bridge.addBookmark(
+        tempDir.path,
+        url: 'https://deck.example.com',
+        title: 'Deck Card',
+      );
+      ctrl.resetFilters();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.text('TEMUAN'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Deck Card'), findsOneWidget);
+
+      await tester.tapAt(const Offset(216, 80));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Deck Card'), findsNothing);
+
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

@@ -65,7 +65,7 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
         final endIdx = ((_pageIndex + 1) * 2).clamp(0, items.length);
 
         return Material(
-          color: Colors.transparent,
+          type: MaterialType.transparency,
           child: SafeArea(
             child: Column(
               children: [
@@ -73,30 +73,33 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                 if (items.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 28),
-                    child: Container(
-                      padding: const EdgeInsets.all(26),
-                      decoration: BoxDecoration(
-                        color: p.bg,
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(color: p.border),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.bookmarks_outlined,
-                              size: 38, color: p.primary),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Kantongmu masih lapang',
-                            style: SakuTheme.serif(context, size: 22),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Tempel link di Home agar karaktermu menyimpannya sebagai kartu saku.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 13.5, color: p.muted),
-                          ),
-                        ],
+                    child: GestureDetector(
+                      onTap: () {},
+                      child: Container(
+                        padding: const EdgeInsets.all(26),
+                        decoration: BoxDecoration(
+                          color: p.bg,
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(color: p.border),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.bookmarks_outlined,
+                                size: 38, color: p.primary),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Kantongmu masih lapang',
+                              style: SakuTheme.serif(context, size: 22),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Tempel link di Home agar karaktermu menyimpannya sebagai kartu saku.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 13.5, color: p.muted),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   )
@@ -184,8 +187,10 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                     ],
                   ),
                 const Spacer(),
-                Container(
-                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+                GestureDetector(
+                  onTap: () {},
+                  child: Container(
+                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
                   padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
                   decoration: BoxDecoration(
                     color: p.isDark
@@ -262,6 +267,7 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                     ],
                   ),
                 ),
+              ),
               ],
             ),
           ),
