@@ -148,120 +148,220 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
     final presets = widget.controller.getCompanionPresets();
+    final media = MediaQuery.of(context);
+    final bottomInset = media.viewInsets.bottom;
+    final availHeight = media.size.height - bottomInset;
+    final compactPreview = bottomInset > 0 || availHeight < 520;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.9,
-      ),
-      decoration: BoxDecoration(
-        color: p.bg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: p.border,
-                borderRadius: BorderRadius.circular(2),
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: availHeight * 0.92,
+        ),
+        decoration: BoxDecoration(
+          color: p.bg,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: p.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-              child: Row(
-                children: [
-                  if (widget.showBackArrow) ...[
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                    20, compactPreview ? 8 : 14, 20, compactPreview ? 6 : 10),
+                child: Row(
+                  children: [
+                    if (widget.showBackArrow) ...[
+                      _CircleIconBtn(
+                        icon: Icons.chevron_left_rounded,
+                        semanticLabel: 'Kembali',
+                        onTap: () => Navigator.of(context).pop(),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Text(
+                        widget.title,
+                        style: SakuTheme.serif(context, size: 24),
+                      ),
+                    ),
                     _CircleIconBtn(
-                      icon: Icons.chevron_left_rounded,
+                      icon: Icons.close_rounded,
+                      semanticLabel: 'Tutup',
                       onTap: () => Navigator.of(context).pop(),
                     ),
-                    const SizedBox(width: 12),
                   ],
-                  Expanded(
-                    child: Text(
-                      widget.title,
-                      style: SakuTheme.serif(context, size: 24),
-                    ),
-                  ),
-                  _CircleIconBtn(
-                    icon: Icons.close_rounded,
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                ],
+                ),
               ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [p.card, p.bgElevated],
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        padding: compactPreview
+                            ? const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 10)
+                            : const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [p.card, p.bgElevated],
+                          ),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: p.border),
                         ),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: p.border),
-                      ),
-                      child: Column(
-                        children: [
-                          CompanionWidget(
-                            config: _draft,
-                            size: 112,
-                            mood: CompanionMood.idle,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _draft.name,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: p.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              TextButton.icon(
-                                onPressed: _randomize,
-                                icon: Icon(Icons.shuffle_rounded,
-                                    size: 18, color: p.primary),
-                                label: Text(
-                                  'Acak',
-                                  style: TextStyle(color: p.ink),
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              TextButton.icon(
-                                onPressed: _localUndo.isEmpty ? null : _undo,
-                                icon: Icon(
-                                  Icons.undo_rounded,
-                                  size: 18,
-                                  color:
-                                      _localUndo.isEmpty ? p.muted : p.sage,
-                                ),
-                                label: Text(
-                                  'Urungkan',
-                                  style: TextStyle(
-                                    color:
-                                        _localUndo.isEmpty ? p.muted : p.ink,
+                        child: compactPreview
+                            ? Row(
+                                children: [
+                                  CompanionWidget(
+                                    config: _draft,
+                                    size: 56,
+                                    mood: CompanionMood.idle,
+                                    showPocketShadow: false,
                                   ),
-                                ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _draft.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                            color: p.ink,
+                                          ),
+                                        ),
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Row(
+                                            children: [
+                                              TextButton.icon(
+                                                onPressed: _randomize,
+                                                style: TextButton.styleFrom(
+                                                  visualDensity:
+                                                      VisualDensity.compact,
+                                                ),
+                                                icon: Icon(
+                                                    Icons.shuffle_rounded,
+                                                    size: 16,
+                                                    color: p.primary),
+                                                label: Text(
+                                                  'Acak',
+                                                  style: TextStyle(
+                                                      fontSize: 13,
+                                                      color: p.ink),
+                                                ),
+                                              ),
+                                              TextButton.icon(
+                                                onPressed: _localUndo.isEmpty
+                                                    ? null
+                                                    : _undo,
+                                                style: TextButton.styleFrom(
+                                                  visualDensity:
+                                                      VisualDensity.compact,
+                                                ),
+                                                icon: Icon(
+                                                  Icons.undo_rounded,
+                                                  size: 16,
+                                                  color: _localUndo.isEmpty
+                                                      ? p.muted
+                                                      : p.sage,
+                                                ),
+                                                label: Text(
+                                                  'Urungkan',
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    color: _localUndo.isEmpty
+                                                        ? p.muted
+                                                        : p.ink,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                children: [
+                                  CompanionWidget(
+                                    config: _draft,
+                                    size: 112,
+                                    mood: CompanionMood.idle,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    _draft.name,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: p.ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        TextButton.icon(
+                                          onPressed: _randomize,
+                                          icon: Icon(Icons.shuffle_rounded,
+                                              size: 18, color: p.primary),
+                                          label: Text(
+                                            'Acak',
+                                            style: TextStyle(color: p.ink),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        TextButton.icon(
+                                          onPressed: _localUndo.isEmpty
+                                              ? null
+                                              : _undo,
+                                          icon: Icon(
+                                            Icons.undo_rounded,
+                                            size: 18,
+                                            color: _localUndo.isEmpty
+                                                ? p.muted
+                                                : p.sage,
+                                          ),
+                                          label: Text(
+                                            'Urungkan',
+                                            style: TextStyle(
+                                              color: _localUndo.isEmpty
+                                                  ? p.muted
+                                                  : p.ink,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ],
                       ),
-                    ),
                     const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.all(4),
@@ -360,6 +460,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: _nameCtrl,
+                        scrollPadding: const EdgeInsets.only(bottom: 120),
                         onChanged: (val) =>
                             setState(() => _draft = _draft.copyWith(name: val)),
                         decoration: InputDecoration(
@@ -382,41 +483,37 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            for (final entry in const [
-                              (0, 'Badan'),
-                              (1, 'Mata'),
-                              (2, 'Aksesori'),
-                              (3, 'Warna'),
-                              (4, 'Tekstur'),
-                            ])
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: ChoiceChip(
-                                  label: Text(entry.$2),
-                                  selected: _partTab == entry.$1,
-                                  selectedColor: p.primarySoft,
-                                  backgroundColor: p.card,
-                                  side: BorderSide(
-                                    color: _partTab == entry.$1
-                                        ? p.primary
-                                        : p.border,
-                                  ),
-                                  labelStyle: TextStyle(
-                                    color: _partTab == entry.$1
-                                        ? p.primary
-                                        : p.ink,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  onSelected: (_) =>
-                                      setState(() => _partTab = entry.$1),
-                                ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final entry in const [
+                            (0, 'Badan'),
+                            (1, 'Mata'),
+                            (2, 'Aksesori'),
+                            (3, 'Warna'),
+                            (4, 'Tekstur'),
+                          ])
+                            ChoiceChip(
+                              label: Text(entry.$2),
+                              selected: _partTab == entry.$1,
+                              selectedColor: p.primarySoft,
+                              backgroundColor: p.card,
+                              side: BorderSide(
+                                color: _partTab == entry.$1
+                                    ? p.primary
+                                    : p.border,
                               ),
-                          ],
-                        ),
+                              labelStyle: TextStyle(
+                                color: _partTab == entry.$1
+                                    ? p.primary
+                                    : p.ink,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              onSelected: (_) =>
+                                  setState(() => _partTab = entry.$1),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 12),
                       _buildPartOptions(p),
@@ -478,6 +575,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -657,26 +755,33 @@ class _ModePill extends StatelessWidget {
 
 class _CircleIconBtn extends StatelessWidget {
   final IconData icon;
+  final String semanticLabel;
   final VoidCallback onTap;
 
   const _CircleIconBtn({
     required this.icon,
+    required this.semanticLabel,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: p.card,
-          shape: BoxShape.circle,
+    return Semantics(
+      container: true,
+      button: true,
+      label: semanticLabel,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: p.card,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: p.ink, size: 22),
         ),
-        child: Icon(icon, color: p.ink, size: 22),
       ),
     );
   }

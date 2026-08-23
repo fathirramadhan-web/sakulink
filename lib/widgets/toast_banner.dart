@@ -62,9 +62,14 @@ class ToastBanner extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                GestureDetector(
-                  onTap: onDismiss,
-                  child: Icon(Icons.close_rounded, size: 20, color: p.muted),
+                Semantics(
+                  container: true,
+                  button: true,
+                  label: 'Tutup notifikasi',
+                  child: GestureDetector(
+                    onTap: onDismiss,
+                    child: Icon(Icons.close_rounded, size: 20, color: p.muted),
+                  ),
                 ),
               ],
             ),

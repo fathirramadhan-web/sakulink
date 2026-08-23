@@ -84,16 +84,21 @@ class _DuplicateShowcaseSheet extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: p.card,
-                        shape: BoxShape.circle,
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: 'Tutup',
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: p.card,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.close_rounded, color: p.ink),
                       ),
-                      child: Icon(Icons.close_rounded, color: p.ink),
                     ),
                   ),
                 ],

@@ -203,28 +203,40 @@ class BookmarkCard extends StatelessWidget {
                       ),
                     ),
                     if (!isSelecting) ...[
-                      GestureDetector(
-                        onTap: onToggleFavorite,
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Icon(
-                            bookmark.isFavorite
-                                ? Icons.star_rounded
-                                : Icons.star_border_rounded,
-                            size: 22,
-                            color: bookmark.isFavorite ? p.amber : p.muted,
+                      Semantics(
+                        container: true,
+                        button: true,
+                        label: bookmark.isFavorite
+                            ? 'Hapus dari favorit'
+                            : 'Tandai favorit',
+                        child: GestureDetector(
+                          onTap: onToggleFavorite,
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Icon(
+                              bookmark.isFavorite
+                                  ? Icons.star_rounded
+                                  : Icons.star_border_rounded,
+                              size: 22,
+                              color: bookmark.isFavorite ? p.amber : p.muted,
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 4),
-                      GestureDetector(
-                        onTap: onOpenMenu,
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Icon(
-                            Icons.more_horiz_rounded,
-                            size: 22,
-                            color: p.muted,
+                      Semantics(
+                        container: true,
+                        button: true,
+                        label: 'Menu aksi temuan',
+                        child: GestureDetector(
+                          onTap: onOpenMenu,
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Icon(
+                              Icons.more_horiz_rounded,
+                              size: 22,
+                              color: p.muted,
+                            ),
                           ),
                         ),
                       ),

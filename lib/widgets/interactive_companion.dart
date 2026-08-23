@@ -171,18 +171,21 @@ class _InteractiveCompanionState extends State<InteractiveCompanion>
           ),
         );
 
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: c.tapCompanion,
-          onHorizontalDragUpdate: (details) {
-            _petAccumulator += details.delta.dx.abs();
-            if (_petAccumulator > 22) {
-              _petAccumulator = 0;
-              c.petCompanion();
-            }
-          },
-          onHorizontalDragEnd: (_) => _petAccumulator = 0,
-          child: Column(
+        return Semantics(
+          button: true,
+          label: 'Teman saku ${c.companion.current.name}',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: c.tapCompanion,
+            onHorizontalDragUpdate: (details) {
+              _petAccumulator += details.delta.dx.abs();
+              if (_petAccumulator > 22) {
+                _petAccumulator = 0;
+                c.petCompanion();
+              }
+            },
+            onHorizontalDragEnd: (_) => _petAccumulator = 0,
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Stack(
@@ -287,7 +290,8 @@ class _InteractiveCompanionState extends State<InteractiveCompanion>
               ],
             ],
           ),
-        );
+        ),
+      );
       },
     );
   }

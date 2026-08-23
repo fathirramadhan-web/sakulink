@@ -14,12 +14,15 @@ class FloatingNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final compact = MediaQuery.sizeOf(context).height < 500;
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+        padding: compact
+            ? const EdgeInsets.fromLTRB(20, 4, 20, 6)
+            : const EdgeInsets.fromLTRB(20, 4, 20, 12),
         child: Container(
-          padding: const EdgeInsets.all(6),
+          padding: EdgeInsets.all(compact ? 4 : 6),
           decoration: BoxDecoration(
             color: p.navSurface.withValues(alpha: 0.96),
             borderRadius: BorderRadius.circular(36),
@@ -39,6 +42,7 @@ class FloatingNavBar extends StatelessWidget {
                 activeIcon: Icons.home_rounded,
                 label: 'Home',
                 selected: currentIndex == 0,
+                compact: compact,
                 onTap: () => onSelect(0),
               ),
               _NavItem(
@@ -46,6 +50,7 @@ class FloatingNavBar extends StatelessWidget {
                 activeIcon: Icons.bookmark_rounded,
                 label: 'Saved',
                 selected: currentIndex == 1,
+                compact: compact,
                 onTap: () => onSelect(1),
               ),
               _NavItem(
@@ -53,6 +58,7 @@ class FloatingNavBar extends StatelessWidget {
                 activeIcon: Icons.person_rounded,
                 label: 'Me',
                 selected: currentIndex == 2,
+                compact: compact,
                 onTap: () => onSelect(2),
               ),
               _NavItem(
@@ -60,6 +66,7 @@ class FloatingNavBar extends StatelessWidget {
                 activeIcon: Icons.settings_rounded,
                 label: 'Settings',
                 selected: currentIndex == 3,
+                compact: compact,
                 onTap: () => onSelect(3),
               ),
             ],
@@ -75,6 +82,7 @@ class _NavItem extends StatelessWidget {
   final IconData activeIcon;
   final String label;
   final bool selected;
+  final bool compact;
   final VoidCallback onTap;
 
   const _NavItem({
@@ -82,6 +90,7 @@ class _NavItem extends StatelessWidget {
     required this.activeIcon,
     required this.label,
     required this.selected,
+    required this.compact,
     required this.onTap,
   });
 
@@ -89,41 +98,69 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
     return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? p.primarySoft : Colors.transparent,
-            borderRadius: BorderRadius.circular(28),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: selected ? p.primary.withValues(alpha: 0.16) : Colors.transparent,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  selected ? activeIcon : icon,
-                  size: 20,
-                  color: selected ? p.primary : p.muted,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? p.ink : p.muted,
-                ),
-              ),
-            ],
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            padding: EdgeInsets.symmetric(vertical: compact ? 6 : 8),
+            decoration: BoxDecoration(
+              color: selected ? p.primarySoft : Colors.transparent,
+              borderRadius: BorderRadius.circular(28),
+            ),
+            child: compact
+                ? Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        selected ? activeIcon : icon,
+                        size: 18,
+                        color: selected ? p.primary : p.muted,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                          color: selected ? p.ink : p.muted,
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? p.primary.withValues(alpha: 0.16)
+                              : Colors.transparent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          selected ? activeIcon : icon,
+                          size: 20,
+                          color: selected ? p.primary : p.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                          color: selected ? p.ink : p.muted,
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ),
       ),

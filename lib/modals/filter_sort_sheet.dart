@@ -124,16 +124,21 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
                       ],
                     ),
                   ),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: p.card,
-                        shape: BoxShape.circle,
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: 'Tutup',
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: p.card,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.close_rounded, color: p.ink),
                       ),
-                      child: Icon(Icons.close_rounded, color: p.ink),
                     ),
                   ),
                 ],

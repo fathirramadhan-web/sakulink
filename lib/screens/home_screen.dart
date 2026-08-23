@@ -122,16 +122,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasText = _linkCtrl.text.trim().isNotEmpty;
     final destName = c.collectionNameForId(c.settings.activeDestinationId);
+    final compact = MediaQuery.sizeOf(context).height < 500;
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 112),
+        padding: const EdgeInsets.only(bottom: 24),
         child: Column(
           children: [
             const EditorialHeader(secondaryLabel: 'KOLEKSI'),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+              padding: compact
+                  ? const EdgeInsets.fromLTRB(20, 0, 20, 6)
+                  : const EdgeInsets.fromLTRB(20, 4, 20, 10),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -245,31 +248,37 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        GestureDetector(
-                          onTap:
-                              hasText && !c.isSavingLink ? _submitLink : null,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            width: hasText ? 42 : 34,
-                            height: hasText ? 42 : 34,
-                            margin: const EdgeInsets.only(right: 4),
-                            decoration: BoxDecoration(
-                              color: hasText ? p.primary : p.cardSoft,
-                              shape: BoxShape.circle,
-                            ),
-                            child: c.isSavingLink
-                                ? const Padding(
-                                    padding: EdgeInsets.all(10),
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
+                        Semantics(
+                          container: true,
+                          button: true,
+                          enabled: hasText && !c.isSavingLink,
+                          label: 'Kirim tautan',
+                          child: GestureDetector(
+                            onTap:
+                                hasText && !c.isSavingLink ? _submitLink : null,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              width: hasText ? 42 : 34,
+                              height: hasText ? 42 : 34,
+                              margin: const EdgeInsets.only(right: 4),
+                              decoration: BoxDecoration(
+                                color: hasText ? p.primary : p.cardSoft,
+                                shape: BoxShape.circle,
+                              ),
+                              child: c.isSavingLink
+                                  ? const Padding(
+                                      padding: EdgeInsets.all(10),
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : Icon(
+                                      Icons.arrow_upward_rounded,
+                                      color: hasText ? Colors.white : p.muted,
+                                      size: 19,
                                     ),
-                                  )
-                                : Icon(
-                                    Icons.arrow_upward_rounded,
-                                    color: hasText ? Colors.white : p.muted,
-                                    size: 19,
-                                  ),
+                            ),
                           ),
                         ),
                       ],

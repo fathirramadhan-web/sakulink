@@ -230,17 +230,22 @@ class _SavedScreenState extends State<SavedScreen> {
                       showPocketShadow: false,
                     ),
                     const SizedBox(width: 10),
-                    GestureDetector(
-                      onTap: c.jumpToHomeForNewLink,
-                      child: Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: p.card,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: p.border),
+                    Semantics(
+                      container: true,
+                      button: true,
+                      label: 'Tambah tautan baru',
+                      child: GestureDetector(
+                        onTap: c.jumpToHomeForNewLink,
+                        child: Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: p.card,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: p.border),
+                          ),
+                          child: Icon(Icons.add_rounded, color: p.primary, size: 24),
                         ),
-                        child: Icon(Icons.add_rounded, color: p.primary, size: 24),
                       ),
                     ),
                   ],
@@ -282,55 +287,65 @@ class _SavedScreenState extends State<SavedScreen> {
                               ),
                             ),
                             if (_searchCtrl.text.isNotEmpty)
-                              GestureDetector(
-                                onTap: () {
-                                  _searchCtrl.clear();
-                                  c.updateQuery(search: '');
-                                },
-                                child: Icon(Icons.close_rounded,
-                                    color: p.muted, size: 20),
+                              Semantics(
+                                container: true,
+                                button: true,
+                                label: 'Hapus pencarian',
+                                child: GestureDetector(
+                                  onTap: () {
+                                    _searchCtrl.clear();
+                                    c.updateQuery(search: '');
+                                  },
+                                  child: Icon(Icons.close_rounded,
+                                      color: p.muted, size: 20),
+                                ),
                               ),
                           ],
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    GestureDetector(
-                      onTap: () => showFilterSortSheet(context, controller: c),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              color: _hasActiveFilters(q)
-                                  ? p.sageSoft
-                                  : p.card,
-                              shape: BoxShape.circle,
-                              border: Border.all(
+                    Semantics(
+                      container: true,
+                      button: true,
+                      label: 'Filter dan urutan',
+                      child: GestureDetector(
+                        onTap: () => showFilterSortSheet(context, controller: c),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
                                 color: _hasActiveFilters(q)
-                                    ? p.sage
-                                    : p.border,
-                              ),
-                            ),
-                            child: Icon(Icons.tune_rounded,
-                                color: p.ink, size: 22),
-                          ),
-                          if (_hasActiveFilters(q))
-                            Positioned(
-                              right: 4,
-                              top: 4,
-                              child: Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: p.primary,
-                                  shape: BoxShape.circle,
+                                    ? p.sageSoft
+                                    : p.card,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: _hasActiveFilters(q)
+                                      ? p.sage
+                                      : p.border,
                                 ),
                               ),
+                              child: Icon(Icons.tune_rounded,
+                                  color: p.ink, size: 22),
                             ),
-                        ],
+                            if (_hasActiveFilters(q))
+                              Positioned(
+                                right: 4,
+                                top: 4,
+                                child: Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: p.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -638,77 +653,95 @@ class _SavedScreenState extends State<SavedScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        q.search.isNotEmpty || _hasActiveFilters(q)
-                            ? '${items.length} link ditemukan'
-                            : '${items.length} link',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13.5, color: p.muted),
+                child: LayoutBuilder(
+                  builder: (context, constraints) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: constraints.maxWidth,
                       ),
-                    ),
-                    if (items.isNotEmpty) ...[
-                      GestureDetector(
-                        onTap: c.toggleSelectionMode,
-                        child: Text(
-                          c.isSelecting ? 'Batal' : 'Pilih',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: c.isSelecting ? p.primary : p.ink,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    if (!isTrash) ...[
-                      GestureDetector(
-                        onTap: () => c.jumpToSavedFilter(scope: 'trash'),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.delete_outline_rounded,
-                                size: 17, color: p.muted),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Sampah · ${c.stats.trashCount}',
-                              style: TextStyle(fontSize: 13.5, color: p.muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    GestureDetector(
-                      onTap: () => showFilterSortSheet(context, controller: c),
                       child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            _sortLabel(q.sort),
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w500,
-                              color: p.ink,
-                            ),
+                            q.search.isNotEmpty || _hasActiveFilters(q)
+                                ? '${items.length} link ditemukan'
+                                : '${items.length} link',
+                            maxLines: 1,
+                            style: TextStyle(fontSize: 13.5, color: p.muted),
                           ),
-                          const SizedBox(width: 2),
-                          Icon(Icons.keyboard_arrow_down_rounded,
-                              size: 18, color: p.ink),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox(width: 12),
+                              if (items.isNotEmpty) ...[
+                                GestureDetector(
+                                  onTap: c.toggleSelectionMode,
+                                  child: Text(
+                                    c.isSelecting ? 'Batal' : 'Pilih',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: c.isSelecting ? p.primary : p.ink,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                              ],
+                              if (!isTrash) ...[
+                                GestureDetector(
+                                  onTap: () =>
+                                      c.jumpToSavedFilter(scope: 'trash'),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.delete_outline_rounded,
+                                          size: 17, color: p.muted),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Sampah · ${c.stats.trashCount}',
+                                        style: TextStyle(
+                                            fontSize: 13.5, color: p.muted),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                              ],
+                              GestureDetector(
+                                onTap: () =>
+                                    showFilterSortSheet(context, controller: c),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      _sortLabel(q.sort),
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: p.ink,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Icon(Icons.keyboard_arrow_down_rounded,
+                                        size: 18, color: p.ink),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
             if (items.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(32, 10, 32, 120),
+                  padding: const EdgeInsets.fromLTRB(32, 10, 32, 24),
                   child: Column(
                     children: [
                       InteractiveCompanion(
@@ -739,7 +772,7 @@ class _SavedScreenState extends State<SavedScreen> {
             else
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
-                    22, 4, 22, c.isSelecting ? 220 : 120),
+                    22, 4, 22, c.isSelecting ? 148 : 24),
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate(
                     (ctx, idx) {
@@ -804,7 +837,7 @@ class _SavedScreenState extends State<SavedScreen> {
           Positioned(
             left: 16,
             right: 16,
-            bottom: 98,
+            bottom: 12,
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(

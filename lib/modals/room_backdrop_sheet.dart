@@ -81,6 +81,7 @@ class _RoomBackdropSheet extends StatelessWidget {
                       ),
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
+                        tooltip: 'Tutup',
                         icon: Icon(Icons.close_rounded, color: p.muted),
                       ),
                     ],

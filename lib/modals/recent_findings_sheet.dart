@@ -51,6 +51,7 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final compact = MediaQuery.sizeOf(context).height < 500;
     return AnimatedBuilder(
       animation: widget.controller,
       builder: (context, _) {
@@ -105,7 +106,7 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                   )
                 else
                   SizedBox(
-                    height: 256,
+                    height: compact ? 220 : 256,
                     child: PageView.builder(
                       controller: _pageCtrl,
                       itemCount: pageCount,
@@ -166,7 +167,7 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                       },
                     ),
                   ),
-                const SizedBox(height: 18),
+                SizedBox(height: compact ? 8 : 18),
                 if (items.length > 2)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -248,19 +249,24 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      GestureDetector(
-                        onTap: () => Navigator.of(context).pop(),
-                        child: Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.12),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.close_rounded,
-                            color: Colors.white,
-                            size: 20,
+                      Semantics(
+                        container: true,
+                        button: true,
+                        label: 'Tutup temuan',
+                        child: GestureDetector(
+                          onTap: () => Navigator.of(context).pop(),
+                          child: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.12),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
                           ),
                         ),
                       ),
@@ -316,16 +322,23 @@ class _PocketDeckCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                GestureDetector(
-                  onTap: onToggleFav,
-                  child: Icon(
-                    bookmark.isFavorite
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    size: 20,
-                    color: bookmark.isFavorite
-                        ? p.primary
-                        : const Color(0xFF4B433C),
+                Semantics(
+                  container: true,
+                  button: true,
+                  label: bookmark.isFavorite
+                      ? 'Hapus dari favorit'
+                      : 'Tandai favorit',
+                  child: GestureDetector(
+                    onTap: onToggleFav,
+                    child: Icon(
+                      bookmark.isFavorite
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      size: 20,
+                      color: bookmark.isFavorite
+                          ? p.primary
+                          : const Color(0xFF4B433C),
+                    ),
                   ),
                 ),
                 const Spacer(),

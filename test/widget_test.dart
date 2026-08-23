@@ -13,6 +13,7 @@ import 'package:sakulink/services/platform_service.dart';
 import 'package:sakulink/services/rust_bridge.dart';
 import 'package:sakulink/state/app_controller.dart';
 import 'package:sakulink/widgets/companion_painter.dart';
+import 'package:sakulink/widgets/floating_nav_bar.dart';
 import 'package:sakulink/widgets/interactive_companion.dart';
 
 class _TestPlatformService extends PlatformService {
@@ -1033,6 +1034,103 @@ void main() {
       }
       expect(find.text('Deck Card'), findsNothing);
 
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets(
+      'Landscape nav clears Home controls, Studio adapts to 360dp IME, and icon buttons expose Semantics',
+      (tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.view.resetViewInsets();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_layout_');
+    try {
+      final ctrl = AppController(
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+      ctrl.bridge.addBookmark(
+        tempDir.path,
+        url: 'https://a11y.example.com',
+        title: 'Accessibility Check',
+      );
+      ctrl.resetFilters();
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      final navTop = tester.getTopLeft(find.byType(FloatingNavBar)).dy;
+      expect(tester.getBottomRight(find.text('Kiri')).dy, lessThanOrEqualTo(navTop));
+      expect(tester.getBottomRight(find.text('Menari')).dy, lessThanOrEqualTo(navTop));
+      expect(tester.getBottomRight(find.text('Kanan')).dy, lessThanOrEqualTo(navTop));
+
+      await tester.tap(find.text('Kiri'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(ctrl.companionOffset, lessThan(0));
+
+      // Verify icon button semantics on Home and Saved.
+      final semanticsHandle = tester.ensureSemantics();
+      expect(find.bySemanticsLabel('Aktifkan tema gelap'), findsOneWidget);
+      expect(find.bySemanticsLabel('Kirim tautan'), findsOneWidget);
+
+      await tester.tap(find.text('Saved'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.bySemanticsLabel('Tambah tautan baru'), findsOneWidget);
+      expect(find.bySemanticsLabel('Filter dan urutan'), findsOneWidget);
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -320));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.bySemanticsLabel('Tandai favorit'), findsOneWidget);
+      expect(find.bySemanticsLabel('Menu aksi temuan'), findsOneWidget);
+      semanticsHandle.dispose();
+
+      // Switch to 360x640dp Portrait with simulated IME open for Studio sheet.
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 3.0;
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.text('Me'));
+      await tester.pump(const Duration(milliseconds: 150));
+      final meNavTop = tester.getTopLeft(find.byType(FloatingNavBar)).dy;
+      expect(
+        tester.getBottomRight(find.text('Belum dibaca')).dy,
+        lessThanOrEqualTo(meNavTop),
+      );
+
+      await tester.tap(find.text('Settings'));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(find.text('Ubah karakter'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      await tester.ensureVisible(find.text('Racik sendiri'));
+      await tester.tap(find.text('Racik sendiri'));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(tester.getBottomRight(find.text('Tekstur')).dx, lessThanOrEqualTo(360.0));
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 840);
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Simpan karakter'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Tekstur'));
+      await tester.tap(find.text('Tekstur'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Batal'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
       ctrl.dispose();
     } finally {
       tempDir.deleteSync(recursive: true);

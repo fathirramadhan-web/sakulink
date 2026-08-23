@@ -14,16 +14,18 @@ class MeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
     final stats = controller.stats;
+    final compact = MediaQuery.sizeOf(context).height < 500;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: 120),
+      padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         children: [
           const EditorialHeader(),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+              padding: EdgeInsets.fromLTRB(
+                  16, compact ? 10 : 12, 16, compact ? 10 : 12),
               decoration: BoxDecoration(
                 color: p.card,
                 borderRadius: BorderRadius.circular(28),
@@ -32,7 +34,7 @@ class MeScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Container(
-                    height: 162,
+                    height: compact ? 100 : 112,
                     width: double.infinity,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(22),
@@ -50,14 +52,14 @@ class MeScreen extends StatelessWidget {
                           ),
                           InteractiveCompanion(
                             controller: controller,
-                            size: 124,
+                            size: compact ? 84 : 94,
                             showSpeechCaption: false,
                           ),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
                     child: Text(
@@ -73,12 +75,12 @@ class MeScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   Text(
                     'Ringkasanmu',
-                    style: SakuTheme.serif(context, size: 30),
+                    style: SakuTheme.serif(context, size: compact ? 24 : 26),
                   ),
-                  const SizedBox(height: 18),
+                  SizedBox(height: compact ? 8 : 10),
                   Row(
                     children: [
                       Expanded(
@@ -113,7 +115,7 @@ class MeScreen extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 10),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: Material(
@@ -246,7 +248,8 @@ class _SummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2),
+      visualDensity: VisualDensity.compact,
       leading: Icon(icon, color: p.primary, size: 24),
       title: Text(
         title,

@@ -104,24 +104,21 @@ class _MainShell extends StatelessWidget {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: 102,
+                bottom: controller.currentTab == 1 && controller.isSelecting
+                    ? 148
+                    : 12,
                 child: ToastBanner(
                   message: controller.toastMessage!,
                   companion: controller.companion.current,
                   onDismiss: controller.dismissToast,
                 ),
               ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: FloatingNavBar(
-                currentIndex: controller.currentTab,
-                onSelect: controller.setTab,
-              ),
-            ),
           ],
         ),
+      ),
+      bottomNavigationBar: FloatingNavBar(
+        currentIndex: controller.currentTab,
+        onSelect: controller.setTab,
       ),
     );
   }

@@ -22,18 +22,19 @@ class SettingsScreen extends StatelessWidget {
     final comp = controller.companion.current;
     final canUndo = controller.companion.undoStack.isNotEmpty;
     final settings = controller.settings;
+    final compact = MediaQuery.sizeOf(context).height < 500;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: 120),
+      padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const EditorialHeader(),
-          const SizedBox(height: 14),
+          SizedBox(height: compact ? 8 : 14),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+              padding: EdgeInsets.fromLTRB(16, compact ? 12 : 18, 16, 14),
               decoration: BoxDecoration(
                 color: p.card,
                 borderRadius: BorderRadius.circular(26),
@@ -42,7 +43,7 @@ class SettingsScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Container(
-                    height: 160,
+                    height: compact ? 116 : 160,
                     width: double.infinity,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
@@ -60,7 +61,7 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           InteractiveCompanion(
                             controller: controller,
-                            size: 124,
+                            size: compact ? 96 : 124,
                             showSpeechCaption: false,
                           ),
                         ],

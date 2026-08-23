@@ -152,6 +152,12 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final compact = MediaQuery.sizeOf(context).height < 500;
+    final stageHeight = compact ? 204.0 : 292.0;
+    final buddySize = compact ? 92.0 : 132.0;
+    final buddyBoxHeight = compact ? 112.0 : 152.0;
+    final buddyTop = compact ? 26.0 : 72.0;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18),
       child: Container(
@@ -169,7 +175,7 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
         child: ClipRRect(
           borderRadius: BorderRadius.circular(31),
           child: SizedBox(
-            height: 292,
+            height: stageHeight,
             width: double.infinity,
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -199,55 +205,65 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          GestureDetector(
-                            onTap: widget.onPickBackdrop,
-                            child: Container(
-                              height: 40,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 11),
-                              decoration: BoxDecoration(
-                                color: p.bgElevated.withValues(alpha: 0.92),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: p.border),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.wallpaper_outlined,
-                                    size: 17,
-                                    color: p.sage,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    'Latar',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: p.ink,
+                          Semantics(
+                            button: true,
+                            child: GestureDetector(
+                              onTap: widget.onPickBackdrop,
+                              child: Container(
+                                height: 40,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 11),
+                                decoration: BoxDecoration(
+                                  color: p.bgElevated.withValues(alpha: 0.92),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: p.border),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.wallpaper_outlined,
+                                      size: 17,
+                                      color: p.sage,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      'Latar',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: p.ink,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          GestureDetector(
-                            onTap: widget.onToggleTheme,
-                            child: Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: p.bgElevated.withValues(alpha: 0.92),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: p.border),
-                              ),
-                              child: Icon(
-                                widget.isDark
-                                    ? Icons.wb_sunny_outlined
-                                    : Icons.nights_stay_outlined,
-                                size: 20,
-                                color: p.primary,
+                          Semantics(
+                            container: true,
+                            button: true,
+                            label: widget.isDark
+                                ? 'Aktifkan tema terang'
+                                : 'Aktifkan tema gelap',
+                            child: GestureDetector(
+                              onTap: widget.onToggleTheme,
+                              child: Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: p.bgElevated.withValues(alpha: 0.92),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: p.border),
+                                ),
+                                child: Icon(
+                                  widget.isDark
+                                      ? Icons.wb_sunny_outlined
+                                      : Icons.nights_stay_outlined,
+                                  size: 20,
+                                  color: p.primary,
+                                ),
                               ),
                             ),
                           ),
@@ -323,139 +339,143 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                           duration: const Duration(milliseconds: 360),
                           curve: Curves.easeOutCubic,
                           left: companionCenterX -
-                              66 +
+                              (buddySize * 0.5) +
                               shakeX +
                               angryShake +
                               dizzyWobble,
-                          top: 72 + danceJump + stepHop + angryHop,
-                          child: GestureDetector(
-                            onTap: widget.onTapCompanion,
-                            onHorizontalDragUpdate: (details) {
-                              _petAccumulator += details.delta.dx.abs();
-                              if (_petAccumulator > 24) {
-                                _petAccumulator = 0;
-                                widget.onPetCompanion();
-                              }
-                            },
-                            onHorizontalDragEnd: (_) => _petAccumulator = 0,
-                            child: SizedBox(
-                              width: 132,
-                              height: 152,
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                alignment: Alignment.bottomCenter,
-                                children: [
-                                  if (widget.isDancing) ...[
-                                    _FloatingNote(
-                                      symbol: '♪',
-                                      progress: _danceCtrl.value,
-                                      dx: -36,
-                                      color: p.primary,
-                                    ),
-                                    _FloatingNote(
-                                      symbol: '♫',
-                                      progress: (_danceCtrl.value + 0.5) % 1.0,
-                                      dx: 38,
-                                      color: p.sage,
-                                    ),
-                                  ] else if (widget.mood == CompanionMood.sleeping)
-                                    Positioned(
-                                      right: 12,
-                                      top: 0,
-                                      child: Text(
-                                        'Z z',
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700,
-                                          color: p.muted,
-                                        ),
+                          top: buddyTop + danceJump + stepHop + angryHop,
+                          child: Semantics(
+                            button: true,
+                            label: 'Teman saku ${widget.companion.name}',
+                            child: GestureDetector(
+                              onTap: widget.onTapCompanion,
+                              onHorizontalDragUpdate: (details) {
+                                _petAccumulator += details.delta.dx.abs();
+                                if (_petAccumulator > 24) {
+                                  _petAccumulator = 0;
+                                  widget.onPetCompanion();
+                                }
+                              },
+                              onHorizontalDragEnd: (_) => _petAccumulator = 0,
+                              child: SizedBox(
+                                width: buddySize,
+                                height: buddyBoxHeight,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  alignment: Alignment.bottomCenter,
+                                  children: [
+                                    if (widget.isDancing) ...[
+                                      _FloatingNote(
+                                        symbol: '♪',
+                                        progress: _danceCtrl.value,
+                                        dx: -36,
+                                        color: p.primary,
                                       ),
-                                    )
-                                  else if (widget.mood == CompanionMood.confused)
-                                    Positioned(
-                                      right: 14,
-                                      top: 0,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: p.amber,
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                        child: const Text(
-                                          'Sudah ada!',
+                                      _FloatingNote(
+                                        symbol: '♫',
+                                        progress: (_danceCtrl.value + 0.5) % 1.0,
+                                        dx: 38,
+                                        color: p.sage,
+                                      ),
+                                    ] else if (widget.mood == CompanionMood.sleeping)
+                                      Positioned(
+                                        right: 12,
+                                        top: 0,
+                                        child: Text(
+                                          'Z z',
                                           style: TextStyle(
-                                            fontSize: 10.5,
+                                            fontSize: 14,
                                             fontWeight: FontWeight.w700,
-                                            color: Colors.white,
+                                            color: p.muted,
+                                          ),
+                                        ),
+                                      )
+                                    else if (widget.mood == CompanionMood.confused)
+                                      Positioned(
+                                        right: 14,
+                                        top: 0,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: p.amber,
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                          child: const Text(
+                                            'Sudah ada!',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    else if (widget.mood == CompanionMood.angry)
+                                      Positioned(
+                                        right: 12,
+                                        top: -2,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: p.danger,
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                          child: const Text(
+                                            'Hmph!',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    else if (widget.mood == CompanionMood.dizzy)
+                                      Positioned(
+                                        right: 8,
+                                        top: -4,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: p.amber,
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                          child: const Text(
+                                            'Pusing!',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    )
-                                  else if (widget.mood == CompanionMood.angry)
-                                    Positioned(
-                                      right: 12,
-                                      top: -2,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: p.danger,
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                        child: const Text(
-                                          'Hmph!',
-                                          style: TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  else if (widget.mood == CompanionMood.dizzy)
-                                    Positioned(
-                                      right: 8,
-                                      top: -4,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: p.amber,
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                        child: const Text(
-                                          'Pusing!',
-                                          style: TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                          ),
+                                    Transform.rotate(
+                                      angle: danceAngle + dizzySpin,
+                                      child: Transform.scale(
+                                        scaleX: (widget.facingRight ? 1.0 : -1.0) *
+                                            eatScale,
+                                        scaleY: (1.0 + breath) * eatScale,
+                                        alignment: Alignment.bottomCenter,
+                                        child: CompanionWidget(
+                                          config: widget.companion,
+                                          size: buddySize,
+                                          mood: widget.mood,
+                                          showPocketShadow: true,
+                                          mouthOpen: mouthOpen,
+                                          armWave: armWave,
+                                          stepPhase: stepPhase,
                                         ),
                                       ),
                                     ),
-                                  Transform.rotate(
-                                    angle: danceAngle + dizzySpin,
-                                    child: Transform.scale(
-                                      scaleX: (widget.facingRight ? 1.0 : -1.0) *
-                                          eatScale,
-                                      scaleY: (1.0 + breath) * eatScale,
-                                      alignment: Alignment.bottomCenter,
-                                      child: CompanionWidget(
-                                        config: widget.companion,
-                                        size: 132,
-                                        mood: widget.mood,
-                                        showPocketShadow: true,
-                                        mouthOpen: mouthOpen,
-                                        armWave: armWave,
-                                        stepPhase: stepPhase,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -473,7 +493,7 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                         final startX = stageW * 0.5;
                         final startY = stageH - 22;
                         final targetX = companionCenterX;
-                        final targetY = 148.0;
+                        final targetY = compact ? 84.0 : 148.0;
                         final curX = startX + (targetX - startX) * curveT;
                         final arcLift = math.sin(curveT * math.pi) * 44;
                         final curY =
@@ -536,7 +556,7 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                     Positioned(
                       left: 14,
                       right: 14,
-                      bottom: 52,
+                      bottom: compact ? 44 : 52,
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 240),
                         child: Text(
@@ -691,36 +711,39 @@ class _StageControlButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: active ? p.primary : p.bgElevated.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: active ? p.primary : p.border,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 18,
-              color: active ? Colors.white : p.ink,
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: active ? p.primary : p.bgElevated.withValues(alpha: 0.9),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: active ? p.primary : p.border,
             ),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 18,
                 color: active ? Colors.white : p.ink,
               ),
-            ),
-          ],
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: active ? Colors.white : p.ink,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
