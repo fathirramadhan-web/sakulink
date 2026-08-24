@@ -110,12 +110,13 @@ class AppController extends ChangeNotifier {
   AppController({
     RustBridge? bridge,
     PlatformService? platform,
+    LinkPreviewService? previewService,
     String? overrideDataDir,
     this.sleepTimeout = const Duration(seconds: 10),
   })  : bridge = bridge ?? RustBridge(),
         platform = platform ?? PlatformService(),
         _dataDir = overrideDataDir {
-    previewService = LinkPreviewService(this.bridge);
+    this.previewService = previewService ?? LinkPreviewService(this.bridge);
   }
 
   bool get initialized => _initialized;
@@ -537,9 +538,12 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<SaveBookmarkResult?> saveLink(String rawUrl) async {
+  Future<SaveBookmarkResult?> saveLink(
+    String rawUrl, {
+    VoidCallback? onAccepted,
+  }) async {
     final dir = _dataDir;
-    if (dir == null) return null;
+    if (dir == null || _isSavingLink) return null;
     final trimmed = rawUrl.trim();
     if (trimmed.isEmpty) return null;
 
@@ -584,6 +588,7 @@ class AppController extends ChangeNotifier {
     _eatEventTick++;
     _mood = CompanionMood.eating;
     _companionMessage = 'Nyam! Kertas link masuk ke saku!';
+    onAccepted?.call();
     platform.hapticLight(enabled: settings.hapticsEnabled);
     platform.playTone('save', enabled: settings.soundEnabled);
     _refreshAll();

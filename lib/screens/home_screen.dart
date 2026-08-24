@@ -99,10 +99,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _submitLink() async {
+    if (widget.controller.isSavingLink) return;
     final text = _linkCtrl.text.trim();
     if (text.isEmpty) return;
     _focusNode.unfocus();
-    final res = await widget.controller.saveLink(text);
+    final res = await widget.controller.saveLink(
+      text,
+      onAccepted: () {
+        if (mounted && _linkCtrl.text.trim() == text) {
+          _linkCtrl.clear();
+        }
+      },
+    );
     if (res == null || !mounted) return;
     if (res.duplicate) {
       await showDuplicateShowcaseSheet(
@@ -110,9 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
         controller: widget.controller,
         bookmark: res.bookmark,
       );
-      return;
     }
-    _linkCtrl.clear();
   }
 
   @override

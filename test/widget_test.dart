@@ -1,14 +1,17 @@
-﻿import 'dart:io';
+﻿import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakulink/main.dart';
 import 'package:sakulink/modals/bookmark_actions_sheet.dart';
 import 'package:sakulink/modals/filter_sort_sheet.dart';
+import 'package:sakulink/models/app_models.dart';
 import 'package:sakulink/screens/home_screen.dart';
 import 'package:sakulink/screens/me_screen.dart';
 import 'package:sakulink/screens/saved_screen.dart';
 import 'package:sakulink/screens/settings_screen.dart';
+import 'package:sakulink/services/link_preview_service.dart';
 import 'package:sakulink/services/platform_service.dart';
 import 'package:sakulink/services/rust_bridge.dart';
 import 'package:sakulink/state/app_controller.dart';
@@ -34,6 +37,27 @@ class _TestPlatformService extends PlatformService {
 
   @override
   Future<void> hapticSelect({required bool enabled}) async {}
+}
+
+class _SlowPreviewService extends LinkPreviewService {
+  Completer<LinkMetadata>? pendingFetch;
+
+  _SlowPreviewService(super.bridge);
+
+  @override
+  Future<LinkMetadata> fetchMetadata(String url) {
+    final c = pendingFetch;
+    if (c != null) return c.future;
+    return Future.value(
+      LinkMetadata(
+        url: url,
+        domain: Uri.tryParse(url)?.host ?? '',
+        title: 'Title for $url',
+        description: '',
+        imageUrl: '',
+      ),
+    );
+  }
 }
 
 void main() {
@@ -1131,6 +1155,72 @@ void main() {
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets(
+      'Link input clears immediately on save without wiping text typed during slow metadata fetch',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_race_');
+    try {
+      final bridge = RustBridge();
+      final preview = _SlowPreviewService(bridge)
+        ..pendingFetch = Completer<LinkMetadata>();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        previewService: preview,
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      final linkField = find.descendant(
+        of: find.byType(HomeScreen),
+        matching: find.byType(TextField),
+      );
+
+      await tester.enterText(linkField, 'https://first-slow.example.com');
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Kirim tautan'));
+      await tester.pump();
+
+      expect(ctrl.isSavingLink, isTrue);
+      expect(tester.widget<TextField>(linkField).controller!.text, '');
+
+      await tester.enterText(linkField, 'https://second-queued.example.com');
+      await tester.pump();
+
+      preview.pendingFetch!.complete(
+        const LinkMetadata(
+          url: 'https://first-slow.example.com',
+          domain: 'first-slow.example.com',
+          title: 'Slow Site Title',
+          description: '',
+          imageUrl: '',
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(ctrl.isSavingLink, isFalse);
+      expect(
+        tester.widget<TextField>(linkField).controller!.text,
+        'https://second-queued.example.com',
+      );
+      expect(ctrl.bookmarks.first.title, 'Slow Site Title');
+
       ctrl.dispose();
     } finally {
       tempDir.deleteSync(recursive: true);
