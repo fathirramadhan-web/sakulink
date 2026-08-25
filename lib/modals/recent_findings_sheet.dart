@@ -1,4 +1,5 @@
 ﻿import 'package:material_ui/material_ui.dart';
+import 'package:sakulink/l10n/app_strings.dart';
 import 'package:sakulink/modals/bookmark_actions_sheet.dart';
 import 'package:sakulink/models/app_models.dart';
 import 'package:sakulink/state/app_controller.dart';
@@ -11,7 +12,7 @@ Future<void> showRecentFindingsSheet(
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Tutup temuan',
+    barrierLabel: controller.tr.dismissFindingsLabel,
     barrierColor: Colors.black.withValues(alpha: 0.72),
     transitionDuration: const Duration(milliseconds: 240),
     pageBuilder: (ctx, _, _) => _FannedPocketDeckOverlay(controller: controller),
@@ -55,12 +56,13 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
     return AnimatedBuilder(
       animation: widget.controller,
       builder: (context, _) {
+        final tr = widget.controller.tr;
         final todayList = widget.controller.todayBookmarks;
         final items = todayList.isNotEmpty
             ? todayList
             : widget.controller.recentBookmarks;
         final titleLabel =
-            todayList.isNotEmpty ? 'Temuan hari ini' : 'Temuan di kantong';
+            todayList.isNotEmpty ? tr.deckTodayTitle : tr.deckPocketTitle;
         final pageCount = items.isEmpty ? 1 : (items.length / 2).ceil();
         final startIdx = _pageIndex * 2 + 1;
         final endIdx = ((_pageIndex + 1) * 2).clamp(0, items.length);
@@ -90,12 +92,12 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                                 size: 38, color: p.primary),
                             const SizedBox(height: 12),
                             Text(
-                              'Kantongmu masih lapang',
+                              tr.emptyPocketTitle,
                               style: SakuTheme.serif(context, size: 22),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Tempel link di Home agar karaktermu menyimpannya sebagai kartu saku.',
+                              tr.emptyPocketBody,
                               textAlign: TextAlign.center,
                               style: TextStyle(fontSize: 13.5, color: p.muted),
                             ),
@@ -125,6 +127,7 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                                   angle: hasRight ? -0.035 : 0.0,
                                   child: _PocketDeckCard(
                                     bookmark: leftBm,
+                                    strings: tr,
                                     onTapCard: () {
                                       Navigator.of(context).pop();
                                       showBookmarkActionsSheet(
@@ -145,6 +148,7 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                                     angle: 0.035,
                                     child: _PocketDeckCard(
                                       bookmark: rightBm,
+                                      strings: tr,
                                       onTapCard: () {
                                         Navigator.of(context).pop();
                                         showBookmarkActionsSheet(
@@ -220,8 +224,9 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                             const SizedBox(height: 3),
                             Text(
                               items.isEmpty
-                                  ? '0 temuan'
-                                  : '$startIdx–$endIdx dari ${items.length}',
+                                  ? tr.emptyCountLabel
+                                  : tr.deckRangeLabel(
+                                      startIdx, endIdx, items.length),
                               style: TextStyle(
                                 fontSize: 13,
                                 color: Colors.white.withValues(alpha: 0.72),
@@ -240,9 +245,9 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                           size: 16,
                           color: Color(0xFFE79575),
                         ),
-                        label: const Text(
-                          'Rak',
-                          style: TextStyle(
+                        label: Text(
+                          tr.deckShelfShortcut,
+                          style: const TextStyle(
                             color: Color(0xFFE79575),
                             fontWeight: FontWeight.w600,
                           ),
@@ -252,7 +257,7 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                       Semantics(
                         container: true,
                         button: true,
-                        label: 'Tutup temuan',
+                        label: tr.dismissFindingsLabel,
                         child: GestureDetector(
                           onTap: () => Navigator.of(context).pop(),
                           child: Container(
@@ -285,12 +290,14 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
 
 class _PocketDeckCard extends StatelessWidget {
   final Bookmark bookmark;
+  final AppStrings strings;
   final VoidCallback onTapCard;
   final VoidCallback onToggleFav;
   final VoidCallback onToggleRead;
 
   const _PocketDeckCard({
     required this.bookmark,
+    required this.strings,
     required this.onTapCard,
     required this.onToggleFav,
     required this.onToggleRead,
@@ -326,8 +333,8 @@ class _PocketDeckCard extends StatelessWidget {
                   container: true,
                   button: true,
                   label: bookmark.isFavorite
-                      ? 'Hapus dari favorit'
-                      : 'Tandai favorit',
+                      ? strings.removeFavoriteLabel
+                      : strings.markFavoriteLabel,
                   child: GestureDetector(
                     onTap: onToggleFav,
                     child: Icon(
@@ -398,7 +405,7 @@ class _PocketDeckCard extends StatelessWidget {
                   child: GestureDetector(
                     onTap: onToggleRead,
                     child: Text(
-                      bookmark.isRead ? 'Sudah dibaca' : 'Untuk nanti',
+                      bookmark.isRead ? strings.alreadyReadLabel : strings.forLater,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

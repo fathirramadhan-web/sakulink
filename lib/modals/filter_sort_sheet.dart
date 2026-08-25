@@ -74,6 +74,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final tr = widget.controller.tr;
     final stats = widget.controller.stats;
     final cols = CollectionFolder.flattenHierarchy(widget.controller.collections);
 
@@ -108,7 +109,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'SESUAI CARA KAMU MENCARI',
+                          tr.filterEyebrow,
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
@@ -118,7 +119,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Filter & urutan',
+                          tr.filterSheetTitle,
                           style: SakuTheme.serif(context, size: 28),
                         ),
                       ],
@@ -127,7 +128,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
                   Semantics(
                     container: true,
                     button: true,
-                    label: 'Tutup',
+                    label: tr.close,
                     child: GestureDetector(
                       onTap: () => Navigator.of(context).pop(),
                       child: Container(
@@ -145,7 +146,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
               ),
               const SizedBox(height: 18),
               Text(
-                'Tampilkan',
+                tr.showLabel,
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
@@ -168,23 +169,23 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
                     items: [
                       DropdownMenuItem(
                         value: 'all',
-                        child: Text('Semua bookmark (${stats.totalSaved})'),
+                        child: Text(tr.allBookmarksCount(stats.totalSaved)),
                       ),
                       DropdownMenuItem(
                         value: 'inbox',
-                        child: Text('Masuk (${stats.inboxCount})'),
+                        child: Text(tr.inboxFilterCount(stats.inboxCount)),
                       ),
                       DropdownMenuItem(
                         value: 'today',
-                        child: Text('Disimpan hari ini (${stats.savedToday})'),
+                        child: Text(tr.todayFilterCount(stats.savedToday)),
                       ),
                       DropdownMenuItem(
                         value: 'archived',
-                        child: Text('Arsip (${stats.archivedCount})'),
+                        child: Text(tr.archiveFilterCount(stats.archivedCount)),
                       ),
                       DropdownMenuItem(
                         value: 'trash',
-                        child: Text('Sampah (${stats.trashCount})'),
+                        child: Text(tr.trashFilterCount(stats.trashCount)),
                       ),
                       for (final c in cols)
                         DropdownMenuItem(
@@ -202,7 +203,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
               ),
               const SizedBox(height: 18),
               Text(
-                'Status temuan',
+                tr.findStatusLabel,
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
@@ -214,11 +215,11 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final item in const [
-                    ('all', 'Semua'),
-                    ('unread', 'Belum dibaca'),
-                    ('read', 'Dibaca'),
-                    ('favorite', 'Favorit'),
+                  for (final item in [
+                    ('all', tr.all),
+                    ('unread', tr.unreadLabel),
+                    ('read', tr.readLabel),
+                    ('favorite', tr.favoritesLabel),
                   ])
                     ChoiceChip(
                       label: Text(item.$2),
@@ -241,7 +242,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
               ),
               const SizedBox(height: 18),
               Text(
-                'Urutkan',
+                tr.sortLabelHeading,
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
@@ -261,13 +262,23 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
                     value: _sort,
                     isExpanded: true,
                     dropdownColor: p.bgElevated,
-                    items: const [
-                      DropdownMenuItem(value: 'newest', child: Text('Terbaru')),
-                      DropdownMenuItem(value: 'oldest', child: Text('Terlama')),
+                    items: [
                       DropdownMenuItem(
-                          value: 'title_asc', child: Text('Judul A-Z')),
+                        value: 'newest',
+                        child: Text(tr.sortLabel('newest')),
+                      ),
                       DropdownMenuItem(
-                          value: 'domain_asc', child: Text('Domain A-Z')),
+                        value: 'oldest',
+                        child: Text(tr.sortLabel('oldest')),
+                      ),
+                      DropdownMenuItem(
+                        value: 'title_asc',
+                        child: Text(tr.sortLabel('title_asc')),
+                      ),
+                      DropdownMenuItem(
+                        value: 'domain_asc',
+                        child: Text(tr.sortLabel('domain_asc')),
+                      ),
                     ],
                     onChanged: (v) {
                       if (v != null) setState(() => _sort = v);
@@ -277,6 +288,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
               ),
               const SizedBox(height: 22),
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   TextButton(
                     onPressed: () {
@@ -289,7 +301,7 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
                       });
                     },
                     child: Text(
-                      'Reset',
+                      tr.reset,
                       style: TextStyle(
                         fontSize: 15,
                         color: p.muted,
@@ -297,32 +309,37 @@ class _FilterSortSheetState extends State<_FilterSortSheet> {
                       ),
                     ),
                   ),
-                  const Spacer(),
-                  ElevatedButton(
-                    onPressed: () {
-                      widget.controller.updateQuery(
-                        scope: _scope,
-                        collectionId: () => _collectionId,
-                        status: _status,
-                        sort: _sort,
-                      );
-                      Navigator.of(context).pop();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: p.primary,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 28, vertical: 15),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(26),
-                      ),
-                    ),
-                    child: Text(
-                      'Lihat $_previewCount link',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          widget.controller.updateQuery(
+                            scope: _scope,
+                            collectionId: () => _collectionId,
+                            status: _status,
+                            sort: _sort,
+                          );
+                          Navigator.of(context).pop();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: p.primary,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 24, vertical: 15),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(26),
+                          ),
+                        ),
+                        child: Text(
+                          tr.viewLinksButton(_previewCount),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
                   ),

@@ -13,6 +13,7 @@ class MeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final tr = controller.tr;
     final stats = controller.stats;
     final compact = MediaQuery.sizeOf(context).height < 500;
 
@@ -20,7 +21,7 @@ class MeScreen extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         children: [
-          const EditorialHeader(),
+          EditorialHeader(strings: tr),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Container(
@@ -77,7 +78,7 @@ class MeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Ringkasanmu',
+                    tr.meTitle,
                     style: SakuTheme.serif(context, size: compact ? 24 : 26),
                   ),
                   SizedBox(height: compact ? 8 : 10),
@@ -86,7 +87,7 @@ class MeScreen extends StatelessWidget {
                       Expanded(
                         child: _StatTile(
                           value: '${stats.totalSaved}',
-                          label: 'Tersimpan',
+                          label: tr.statSaved,
                           onTap: () =>
                               controller.jumpToSavedFilter(scope: 'all'),
                         ),
@@ -94,7 +95,7 @@ class MeScreen extends StatelessWidget {
                       Expanded(
                         child: _StatTile(
                           value: '${stats.favorites}',
-                          label: 'Favorit',
+                          label: tr.statFavorites,
                           onTap: () => controller.jumpToSavedFilter(
                             scope: 'all',
                             status: 'favorite',
@@ -104,7 +105,7 @@ class MeScreen extends StatelessWidget {
                       Expanded(
                         child: _StatTile(
                           value: '${stats.collections}',
-                          label: 'Koleksi',
+                          label: tr.statCollections,
                           onTap: () =>
                               controller.jumpToSavedFilter(scope: 'all'),
                         ),
@@ -129,21 +130,15 @@ class MeScreen extends StatelessWidget {
                 children: [
                   _SummaryRow(
                     icon: Icons.calendar_today_outlined,
-                    title: 'Disimpan hari ini',
-                    subtitle: stats.savedToday == 0
-                        ? 'Belum ada link baru hari ini'
-                        : '${stats.savedToday} link disimpan hari ini',
+                    title: tr.savedTodayTitle,
+                    subtitle: tr.savedTodaySubtitle(stats.savedToday),
                     onTap: () => controller.jumpToSavedFilter(scope: 'today'),
                   ),
                   Divider(color: p.border, height: 1, indent: 18, endIndent: 18),
                   _SummaryRow(
                     icon: Icons.menu_book_outlined,
-                    title: 'Belum dibaca',
-                    subtitle: stats.unread == 0
-                        ? (stats.totalSaved == 0
-                            ? 'Belum ada link tersimpan'
-                            : 'Semua link sudah dibaca')
-                        : '${stats.unread} link belum dibaca',
+                    title: tr.unreadLabel,
+                    subtitle: tr.unreadSubtitle(stats.unread, stats.totalSaved),
                     onTap: () => controller.jumpToSavedFilter(
                       scope: 'all',
                       status: 'unread',
@@ -152,10 +147,8 @@ class MeScreen extends StatelessWidget {
                   Divider(color: p.border, height: 1, indent: 18, endIndent: 18),
                   _SummaryRow(
                     icon: Icons.inventory_2_outlined,
-                    title: 'Arsip temuan',
-                    subtitle: stats.archivedCount == 0
-                        ? 'Belum ada link diarsipkan'
-                        : '${stats.archivedCount} link tersimpan di arsip',
+                    title: tr.archiveRowTitle,
+                    subtitle: tr.archivedSubtitle(stats.archivedCount),
                     onTap: () =>
                         controller.jumpToSavedFilter(scope: 'archived'),
                   ),
@@ -180,7 +173,7 @@ class MeScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Tersimpan lokal di perangkat ini.',
+                    tr.localStorageNotice,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13, color: p.muted),
                   ),

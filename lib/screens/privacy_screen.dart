@@ -1,8 +1,14 @@
 ﻿import 'package:material_ui/material_ui.dart';
+import 'package:sakulink/l10n/app_strings.dart';
 import 'package:sakulink/theme/app_theme.dart';
 
 class PrivacyScreen extends StatelessWidget {
-  const PrivacyScreen({super.key});
+  final AppStrings strings;
+
+  const PrivacyScreen({
+    super.key,
+    this.strings = const AppStrings('id'),
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +29,7 @@ class PrivacyScreen extends StatelessWidget {
                     Icon(Icons.arrow_back_rounded, size: 18, color: p.sage),
                     const SizedBox(width: 6),
                     Text(
-                      'Kembali ke SakuLink',
+                      strings.privacyBackLink,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -37,22 +43,22 @@ class PrivacyScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               Text(
-                'Kebijakan Privasi SakuLink',
+                strings.privacyHeading,
                 style: SakuTheme.serif(context, size: 30),
               ),
               const SizedBox(height: 10),
               Text(
-                'Diperbarui secara lokal di perangkat Anda',
+                strings.privacyUpdated,
                 style: TextStyle(fontSize: 13.5, color: p.muted),
               ),
               const SizedBox(height: 18),
               Text(
-                'SakuLink dirancang dengan prinsip penyimpanan lokal utama. Kebijakan ini menjelaskan cara aplikasi mengelola data Anda dan pengambilan preview tautan.',
+                strings.privacyIntro,
                 style: TextStyle(fontSize: 15, color: p.ink, height: 1.55),
               ),
               const SizedBox(height: 22),
               Text(
-                'Data yang disimpan di perangkat',
+                strings.privacySection1Title,
                 style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
@@ -61,12 +67,12 @@ class PrivacyScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'Bookmark, URL, judul, catatan, folder dan subfolder koleksi, favorit, status baca, arsip, Sampah, serta pengaturan tema dan desain karakter disimpan langsung dalam penyimpanan privat aplikasi di perangkat Anda melalui mesin inti Rust.',
+                strings.privacySection1Body,
                 style: TextStyle(fontSize: 15, color: p.ink, height: 1.55),
               ),
               const SizedBox(height: 20),
               Text(
-                'Pengambilan preview tautan',
+                strings.privacySection2Title,
                 style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
@@ -75,12 +81,12 @@ class PrivacyScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'Saat Anda menyimpan tautan baru, aplikasi mengambil metadata judul, deskripsi, dan gambar thumbnail langsung dari halaman web tujuan untuk disimpan secara lokal sebagai cache preview. Anda dapat membersihkan cache gambar preview kapan saja melalui menu Settings.',
+                strings.privacySection2Body,
                 style: TextStyle(fontSize: 15, color: p.ink, height: 1.55),
               ),
               const SizedBox(height: 20),
               Text(
-                'Cadangan & pemulihan mandiri',
+                strings.privacySection3Title,
                 style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
@@ -89,7 +95,7 @@ class PrivacyScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'Ekspor dan impor file cadangan JSON sepenuhnya dikelola oleh Anda secara offline. Tidak ada akun, pelacakan iklan, ataupun sinkronisasi paksa ke server pihak ketiga.',
+                strings.privacySection3Body,
                 style: TextStyle(fontSize: 15, color: p.ink, height: 1.55),
               ),
             ],

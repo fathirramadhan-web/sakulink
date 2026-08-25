@@ -110,6 +110,7 @@ class _MainShell extends StatelessWidget {
                 child: ToastBanner(
                   message: controller.toastMessage!,
                   companion: controller.companion.current,
+                  strings: controller.tr,
                   onDismiss: controller.dismissToast,
                 ),
               ),
@@ -118,6 +119,7 @@ class _MainShell extends StatelessWidget {
       ),
       bottomNavigationBar: FloatingNavBar(
         currentIndex: controller.currentTab,
+        strings: controller.tr,
         onSelect: controller.setTab,
       ),
     );

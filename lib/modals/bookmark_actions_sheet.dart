@@ -32,6 +32,7 @@ class _BookmarkActionsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final tr = controller.tr;
     final colName = controller.collectionNameForId(bookmark.collectionId);
     final inTrash = bookmark.deletedAt != null;
 
@@ -79,7 +80,7 @@ class _BookmarkActionsSheet extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '$colName · ${bookmark.isRead ? 'Sudah dibaca' : 'Belum dibaca'}',
+                          '$colName · ${bookmark.isRead ? tr.alreadyReadLabel : tr.unreadLabel}',
                           style: TextStyle(fontSize: 13.5, color: p.muted),
                         ),
                       ],
@@ -89,7 +90,7 @@ class _BookmarkActionsSheet extends StatelessWidget {
                   Semantics(
                     container: true,
                     button: true,
-                    label: 'Tutup',
+                    label: tr.close,
                     child: GestureDetector(
                       onTap: () => Navigator.of(context).pop(),
                       child: Container(
@@ -108,7 +109,7 @@ class _BookmarkActionsSheet extends StatelessWidget {
               const SizedBox(height: 14),
               _ActionRow(
                 icon: Icons.north_east_rounded,
-                label: 'Buka link',
+                label: tr.openLink,
                 showArrow: true,
                 onTap: () {
                   Navigator.of(context).pop();
@@ -118,19 +119,19 @@ class _BookmarkActionsSheet extends StatelessWidget {
               Divider(color: p.border, height: 1),
               _ActionRow(
                 icon: Icons.copy_rounded,
-                label: 'Salin link',
+                label: tr.copyLink,
                 onTap: () async {
                   final nav = Navigator.of(context);
                   await Clipboard.setData(ClipboardData(text: bookmark.url));
                   nav.pop();
-                  controller.showToast('Link disalin ke papan klip.');
+                  controller.showToast(tr.toastLinkCopied);
                 },
               ),
               if (!inTrash) ...[
                 Divider(color: p.border, height: 1),
                 _ActionRow(
                   icon: Icons.edit_outlined,
-                  label: 'Edit detail',
+                  label: tr.editDetails,
                   showArrow: true,
                   onTap: () {
                     Navigator.of(context).pop();
@@ -144,7 +145,7 @@ class _BookmarkActionsSheet extends StatelessWidget {
                 Divider(color: p.border, height: 1),
                 _ActionRow(
                   icon: Icons.folder_outlined,
-                  label: 'Pindah koleksi',
+                  label: tr.moveCollection,
                   showArrow: true,
                   onTap: () async {
                     Navigator.of(context).pop();
@@ -164,9 +165,7 @@ class _BookmarkActionsSheet extends StatelessWidget {
                 Divider(color: p.border, height: 1),
                 _ActionRow(
                   icon: Icons.check_rounded,
-                  label: bookmark.isRead
-                      ? 'Tandai belum dibaca'
-                      : 'Tandai sudah dibaca',
+                  label: bookmark.isRead ? tr.markUnread : tr.markRead,
                   onTap: () {
                     Navigator.of(context).pop();
                     controller.toggleRead(bookmark);
@@ -176,8 +175,8 @@ class _BookmarkActionsSheet extends StatelessWidget {
                 _ActionRow(
                   icon: Icons.inventory_2_outlined,
                   label: bookmark.isArchived
-                      ? 'Keluarkan dari arsip'
-                      : 'Arsipkan',
+                      ? tr.removeFromArchive
+                      : tr.batchArchive,
                   onTap: () {
                     Navigator.of(context).pop();
                     controller.archiveBookmark(
@@ -189,7 +188,7 @@ class _BookmarkActionsSheet extends StatelessWidget {
                 Divider(color: p.border, height: 1),
                 _ActionRow(
                   icon: Icons.delete_outline_rounded,
-                  label: 'Pindahkan ke Sampah',
+                  label: tr.moveToTrash,
                   color: p.danger,
                   onTap: () {
                     Navigator.of(context).pop();
@@ -200,7 +199,7 @@ class _BookmarkActionsSheet extends StatelessWidget {
                 Divider(color: p.border, height: 1),
                 _ActionRow(
                   icon: Icons.restore_from_trash_rounded,
-                  label: 'Pulihkan temuan',
+                  label: tr.restoreFind,
                   color: p.sage,
                   onTap: () {
                     Navigator.of(context).pop();
@@ -210,7 +209,7 @@ class _BookmarkActionsSheet extends StatelessWidget {
                 Divider(color: p.border, height: 1),
                 _ActionRow(
                   icon: Icons.delete_forever_rounded,
-                  label: 'Hapus permanen',
+                  label: tr.deleteForever,
                   color: p.danger,
                   onTap: () {
                     Navigator.of(context).pop();
@@ -315,6 +314,7 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final tr = widget.controller.tr;
     final cols = CollectionFolder.flattenHierarchy(widget.controller.collections);
     final safeCollectionId =
         cols.any((c) => c.id == _collectionId) ? _collectionId : null;
@@ -349,14 +349,14 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Detail temuan',
+                        tr.findDetailsTitle,
                         style: SakuTheme.serif(context, size: 28),
                       ),
                     ),
                     Semantics(
                       container: true,
                       button: true,
-                      label: 'Tutup',
+                      label: tr.close,
                       child: GestureDetector(
                         onTap: () => Navigator.of(context).pop(),
                         child: Container(
@@ -374,7 +374,7 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Judul',
+                  tr.titleFieldLabel,
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -403,7 +403,7 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Link',
+                  tr.linkFieldLabel,
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -415,7 +415,7 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
                   onTap: () async {
                     await Clipboard.setData(
                         ClipboardData(text: widget.bookmark.url));
-                    widget.controller.showToast('Link disalin.');
+                    widget.controller.showToast(tr.toastLinkCopiedShort);
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -443,12 +443,12 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Sentuh untuk menyalin link',
+                  tr.tapToCopyLink,
                   style: TextStyle(fontSize: 12, color: p.muted),
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Koleksi',
+                  tr.collectionFieldLabel,
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -469,9 +469,9 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
                       isExpanded: true,
                       dropdownColor: p.bgElevated,
                       items: [
-                        const DropdownMenuItem<String?>(
+                        DropdownMenuItem<String?>(
                           value: null,
-                          child: Text('Masuk'),
+                          child: Text(tr.inbox),
                         ),
                         for (final c in cols)
                           DropdownMenuItem<String?>(
@@ -487,7 +487,7 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Catatan',
+                  tr.noteFieldLabel,
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -499,7 +499,7 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
                   controller: _noteCtrl,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    hintText: 'Apa yang menarik dari link ini?',
+                    hintText: tr.noteHint,
                     hintStyle: TextStyle(color: p.muted),
                     filled: true,
                     fillColor: p.bgElevated,
@@ -526,8 +526,8 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
                       },
                       child: Text(
                         widget.bookmark.isArchived
-                            ? 'Batal arsip'
-                            : 'Arsipkan',
+                            ? tr.unarchiveShort
+                            : tr.batchArchive,
                         style: TextStyle(color: p.muted, fontSize: 14.5),
                       ),
                     ),
@@ -552,8 +552,8 @@ class _EditBookmarkSheetState extends State<_EditBookmarkSheet> {
                             borderRadius: BorderRadius.circular(26),
                           ),
                         ),
-                        child: const Text(
-                          'Simpan perubahan',
+                        child: Text(
+                          tr.saveChanges,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -583,6 +583,7 @@ Future<(bool, String?)> showMoveCollectionDialog(
     backgroundColor: Colors.transparent,
     builder: (ctx) {
       final p = SakuPalette.of(ctx);
+      final tr = controller.tr;
       final cols = CollectionFolder.flattenHierarchy(controller.collections);
       return ConstrainedBox(
         constraints: BoxConstraints(
@@ -612,7 +613,7 @@ Future<(bool, String?)> showMoveCollectionDialog(
                 Padding(
                   padding: const EdgeInsets.fromLTRB(22, 14, 22, 12),
                   child: Text(
-                    'Pindah ke koleksi',
+                    tr.moveToCollectionTitle,
                     style: SakuTheme.serif(ctx, size: 24),
                   ),
                 ),
@@ -627,7 +628,7 @@ Future<(bool, String?)> showMoveCollectionDialog(
                         ),
                         tileColor: currentId == null ? p.sageSoft : p.card,
                         leading: Icon(Icons.inbox_rounded, color: p.primary),
-                        title: const Text('Masuk'),
+                        title: Text(tr.inbox),
                         onTap: () => Navigator.of(ctx).pop((true, null)),
                       ),
                       for (final c in cols) ...[

@@ -1,14 +1,17 @@
 ﻿import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:sakulink/l10n/app_strings.dart';
 import 'package:sakulink/theme/app_theme.dart';
 
 class EditorialHeader extends StatefulWidget {
   final String? secondaryLabel;
+  final AppStrings strings;
 
   const EditorialHeader({
     super.key,
     this.secondaryLabel,
+    this.strings = const AppStrings('id'),
   });
 
   @override
@@ -16,12 +19,6 @@ class EditorialHeader extends StatefulWidget {
 }
 
 class _EditorialHeaderState extends State<EditorialHeader> {
-  static const _phrases = [
-    'SAKULINK',
-    'SIMPAN DULU',
-    'TEMUKAN LAGI',
-  ];
-
   int _index = 0;
   Timer? _timer;
 
@@ -30,7 +27,8 @@ class _EditorialHeaderState extends State<EditorialHeader> {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (mounted) {
-        setState(() => _index = (_index + 1) % _phrases.length);
+        final len = widget.strings.headerPhrases.length;
+        setState(() => _index = (_index + 1) % len);
       }
     });
   }
@@ -44,6 +42,7 @@ class _EditorialHeaderState extends State<EditorialHeader> {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final phrases = widget.strings.headerPhrases;
     return Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 6),
       child: Row(
@@ -52,8 +51,8 @@ class _EditorialHeaderState extends State<EditorialHeader> {
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 350),
             child: Text(
-              _phrases[_index],
-              key: ValueKey(_index),
+              phrases[_index % phrases.length],
+              key: ValueKey('${widget.strings.language}_$_index'),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,

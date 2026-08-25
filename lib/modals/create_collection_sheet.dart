@@ -34,8 +34,8 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
   @override
   void initState() {
     super.initState();
-    _guardian = const CompanionConfig(
-      name: 'Penjaga Kecil',
+    _guardian = CompanionConfig(
+      name: widget.controller.tr.pick('Penjaga Kecil', 'Little Guardian'),
       bodyShape: 'kendi',
       eyeStyle: 'berbinar',
       accessory: 'tunas',
@@ -51,12 +51,13 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
   }
 
   Future<void> _pickGuardian() async {
+    final tr = widget.controller.tr;
     final picked = await showCompanionStudioSheet(
       context,
       controller: widget.controller,
       initial: _guardian,
-      title: 'Penjaga koleksi',
-      confirmLabel: 'Gunakan penjaga',
+      title: tr.collectionGuardianLabel,
+      confirmLabel: tr.useGuardian,
       showBackArrow: true,
     );
     if (picked != null && mounted) {
@@ -67,6 +68,7 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final tr = widget.controller.tr;
     final rootFolders = widget.controller.collections
         .where((c) => c.parentId == null)
         .toList();
@@ -101,14 +103,14 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Koleksi baru',
+                        tr.newCollectionSheetTitle,
                         style: SakuTheme.serif(context, size: 28),
                       ),
                     ),
                     Semantics(
                       container: true,
                       button: true,
-                      label: 'Tutup',
+                      label: tr.close,
                       child: GestureDetector(
                         onTap: () => Navigator.of(context).pop(),
                         child: Container(
@@ -126,12 +128,12 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Satu tempat untuk ide yang saling terhubung.',
+                  tr.newCollectionSheetSub,
                   style: TextStyle(fontSize: 14, color: p.muted),
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Nama koleksi',
+                  tr.collectionNameLabel,
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -143,7 +145,7 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                   controller: _nameCtrl,
                   autofocus: true,
                   decoration: InputDecoration(
-                    hintText: 'Misalnya: Inspirasi akhir pekan',
+                    hintText: tr.collectionNameHint,
                     hintStyle: TextStyle(color: p.muted),
                     filled: true,
                     fillColor: p.bgElevated,
@@ -163,7 +165,7 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Lokasi folder',
+                  tr.folderLocationLabel,
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -187,7 +189,7 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                         DropdownMenuItem<String?>(
                           value: null,
                           child: Text(
-                            'Folder utama (Saved)',
+                            tr.mainFolderOption,
                             style: TextStyle(color: p.ink),
                           ),
                         ),
@@ -195,7 +197,7 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                           DropdownMenuItem<String?>(
                             value: f.id,
                             child: Text(
-                              'Subfolder di "${f.name}"',
+                              tr.subfolderOption(f.name),
                               style: TextStyle(color: p.ink),
                             ),
                           ),
@@ -206,7 +208,7 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Maksimal dua tingkat: folder utama dan subfolder.',
+                  tr.maxTwoLevelsNote,
                   style: TextStyle(fontSize: 12.5, color: p.muted),
                 ),
                 const SizedBox(height: 16),
@@ -231,7 +233,7 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Penjaga koleksi',
+                                tr.collectionGuardianLabel,
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   color: p.muted,
@@ -250,7 +252,7 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                               Row(
                                 children: [
                                   Text(
-                                    'Ubah penjaga',
+                                    tr.changeGuardian,
                                     style: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w600,
@@ -274,7 +276,7 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Perubahan tersimpan setelah kamu menekan Buat koleksi.',
+                  tr.savedAfterCreateNote,
                   style: TextStyle(fontSize: 12, color: p.muted),
                 ),
                 const SizedBox(height: 16),
@@ -290,7 +292,7 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                           borderRadius: BorderRadius.circular(22),
                         ),
                       ),
-                      child: Text('Batal', style: TextStyle(color: p.ink)),
+                      child: Text(tr.cancel, style: TextStyle(color: p.ink)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -314,8 +316,8 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                             borderRadius: BorderRadius.circular(26),
                           ),
                         ),
-                        child: const Text(
-                          'Buat koleksi',
+                        child: Text(
+                          tr.createCollection,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,

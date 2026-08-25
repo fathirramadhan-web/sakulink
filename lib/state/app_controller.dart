@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:sakulink/l10n/app_strings.dart';
 import 'package:sakulink/models/app_models.dart';
 import 'package:sakulink/services/link_preview_service.dart';
 import 'package:sakulink/services/platform_service.dart';
@@ -124,6 +125,8 @@ class AppController extends ChangeNotifier {
   int get currentTab => _currentTab;
   AppStateData get state => _state;
   AppSettings get settings => _state.settings;
+  String get language => _state.settings.language;
+  AppStrings get tr => AppStrings(language);
   CompanionHistory get companion => _state.companion;
   List<CollectionFolder> get collections => _state.collections;
   SummaryStats get stats => _state.stats;
@@ -176,6 +179,7 @@ class AppController extends ChangeNotifier {
       _dataDir = '${dir.path}/sakulink_data';
     }
     _refreshAll();
+    _companionMessage = _defaultMessageForMood(_mood);
     _initialized = true;
     _scheduleSleep();
     platform.listenForSharedIntent(checkSharedIntent);
@@ -330,7 +334,7 @@ class AppController extends ChangeNotifier {
     _companionOffset = (_companionOffset - 0.34).clamp(-0.85, 0.85);
     if (!_isDancing) {
       _mood = CompanionMood.happy;
-      _companionMessage = 'Tap, tap! Jalan ke kiri.';
+      _companionMessage = tr.moodMoveLeft;
       _scheduleIdleReturn();
       _scheduleSleep();
     }
@@ -344,7 +348,7 @@ class AppController extends ChangeNotifier {
     _companionOffset = (_companionOffset + 0.34).clamp(-0.85, 0.85);
     if (!_isDancing) {
       _mood = CompanionMood.happy;
-      _companionMessage = 'Tap, tap! Melangkah ke kanan.';
+      _companionMessage = tr.moodMoveRight;
       _scheduleIdleReturn();
       _scheduleSleep();
     }
@@ -359,7 +363,7 @@ class AppController extends ChangeNotifier {
     platform.hapticLight(enabled: settings.hapticsEnabled);
     if (_isDancing) {
       _mood = CompanionMood.dancing;
-      _companionMessage = 'La la la~ ayo menari!';
+      _companionMessage = tr.moodDanceStart;
       platform.playTone('pet', enabled: settings.soundEnabled);
       _danceBeatTimer = Timer.periodic(const Duration(milliseconds: 900), (_) {
         if (_isDancing && settings.soundEnabled) {
@@ -368,7 +372,7 @@ class AppController extends ChangeNotifier {
       });
     } else {
       _mood = CompanionMood.idle;
-      _companionMessage = 'Huff... seru sekali menari!';
+      _companionMessage = tr.moodDanceStop;
       _scheduleIdleReturn();
       _scheduleSleep();
     }
@@ -387,7 +391,7 @@ class AppController extends ChangeNotifier {
     _moodTimer = Timer(const Duration(seconds: 4), () {
       if (_isDancing) return;
       _mood = CompanionMood.idle;
-      _companionMessage = 'Siap menjaga temuan barumu.';
+      _companionMessage = tr.moodIdleReady;
       notifyListeners();
     });
   }
@@ -400,9 +404,30 @@ class AppController extends ChangeNotifier {
       _moodTimer?.cancel();
       _rapidTapCount = 0;
       _mood = CompanionMood.sleeping;
-      _companionMessage = 'Zzz... istirahat sebentar.';
+      _companionMessage = tr.moodSleep;
       notifyListeners();
     });
+  }
+
+  String _defaultMessageForMood(CompanionMood m) {
+    switch (m) {
+      case CompanionMood.sleeping:
+        return tr.moodSleep;
+      case CompanionMood.idle:
+        return tr.moodIdleReady;
+      case CompanionMood.happy:
+        return tr.moodTapHappy;
+      case CompanionMood.eating:
+        return tr.moodEating;
+      case CompanionMood.dancing:
+        return tr.moodDanceStart;
+      case CompanionMood.confused:
+        return tr.moodDuplicate;
+      case CompanionMood.angry:
+        return tr.moodAngryFirst;
+      case CompanionMood.dizzy:
+        return tr.moodDizzy;
+    }
   }
 
   void tapCompanion() {
@@ -420,7 +445,7 @@ class AppController extends ChangeNotifier {
       _stopDancingIfNeeded();
       _mood = CompanionMood.dizzy;
       _dizzyEventTick++;
-      _companionMessage = 'Waaah!! Pusing tujuh keliling! Ampun!!';
+      _companionMessage = tr.moodDizzy;
       platform.hapticLight(enabled: settings.hapticsEnabled);
       platform.playTone('save', enabled: settings.soundEnabled);
       notifyListeners();
@@ -433,9 +458,8 @@ class AppController extends ChangeNotifier {
       _stopDancingIfNeeded();
       _mood = CompanionMood.angry;
       _angryEventTick++;
-      _companionMessage = _rapidTapCount == 3
-          ? 'Hei! Jangan dicolek terus dong!'
-          : 'Hmph! Awas ya kalau dilanjut lagi!';
+      _companionMessage =
+          _rapidTapCount == 3 ? tr.moodAngryFirst : tr.moodAngrySecond;
       platform.hapticLight(enabled: settings.hapticsEnabled);
       platform.playTone('tap', enabled: settings.soundEnabled);
       notifyListeners();
@@ -447,16 +471,16 @@ class AppController extends ChangeNotifier {
     platform.hapticLight(enabled: settings.hapticsEnabled);
     platform.playTone('tap', enabled: settings.soundEnabled);
     if (_isDancing) {
-      _companionMessage = 'Asyik! Musiknya bikin semangat!';
+      _companionMessage = tr.moodTapDancing;
       notifyListeners();
       return;
     }
     if (_mood == CompanionMood.sleeping) {
       _mood = CompanionMood.idle;
-      _companionMessage = 'Hai! Ada link menarik hari ini?';
+      _companionMessage = tr.moodWakeUp;
     } else {
       _mood = CompanionMood.happy;
-      _companionMessage = 'Senang dijaga bersama kamu!';
+      _companionMessage = tr.moodTapHappy;
     }
     notifyListeners();
     _scheduleIdleReturn();
@@ -469,7 +493,7 @@ class AppController extends ChangeNotifier {
     platform.playTone('pet', enabled: settings.soundEnabled);
     _stopDancingIfNeeded();
     _mood = CompanionMood.happy;
-    _companionMessage = 'Heh... geli tapi nyaman!';
+    _companionMessage = tr.moodPetHappy;
     notifyListeners();
     _scheduleIdleReturn();
     _scheduleSleep();
@@ -528,13 +552,30 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setLanguage(String nextLanguage) {
+    final dir = _dataDir;
+    if (dir == null) return;
+    final normalized = nextLanguage == 'en' ? 'en' : 'id';
+    if (settings.language == normalized) return;
+    platform.hapticSelect(enabled: settings.hapticsEnabled);
+    bridge.updateSettings(dir, language: normalized);
+    _refreshAll();
+    _companionMessage = _defaultMessageForMood(_mood);
+    showToast(tr.toastLanguageChanged(settings.language));
+    notifyListeners();
+  }
+
   void setRoomScene(String sceneId) {
     final dir = _dataDir;
     if (dir == null) return;
     platform.hapticSelect(enabled: settings.hapticsEnabled);
     bridge.updateSettings(dir, roomScene: sceneId);
     _refreshAll();
-    showToast('Latar "${RoomSceneOption.labelFor(sceneId)}" dipilih.');
+    showToast(
+      tr.toastBackdropSelected(
+        RoomSceneOption.labelFor(sceneId, language: language),
+      ),
+    );
     notifyListeners();
   }
 
@@ -554,7 +595,7 @@ class AppController extends ChangeNotifier {
       normalizedUrl = norm['url'] ?? trimmed;
       domain = norm['domain'] ?? '';
     } catch (e) {
-      showToast(e.toString().replaceFirst('Bad state: ', ''));
+      showToast(tr.localizeError(e.toString()));
       return null;
     }
 
@@ -571,12 +612,12 @@ class AppController extends ChangeNotifier {
 
     if (result.duplicate) {
       _mood = CompanionMood.confused;
-      _companionMessage = 'Eh? Link ini sudah tersimpan!';
+      _companionMessage = tr.moodDuplicate;
       _duplicateBookmark = result.bookmark;
       _duplicateEventTick++;
       platform.hapticSelect(enabled: settings.hapticsEnabled);
       platform.playTone('tap', enabled: settings.soundEnabled);
-      showToast('Link sudah ada di sakumu. Menampilkan temuan yang sama.');
+      showToast(tr.toastDuplicate);
       notifyListeners();
       _scheduleIdleReturn();
       _scheduleSleep();
@@ -587,21 +628,15 @@ class AppController extends ChangeNotifier {
     _eatingDomain = domain.isEmpty ? normalizedUrl : domain;
     _eatEventTick++;
     _mood = CompanionMood.eating;
-    _companionMessage = 'Nyam! Kertas link masuk ke saku!';
+    _companionMessage = tr.moodEating;
     onAccepted?.call();
     platform.hapticLight(enabled: settings.hapticsEnabled);
     platform.playTone('save', enabled: settings.soundEnabled);
     _refreshAll();
     notifyListeners();
 
-    final destName = destId == null
-        ? 'Masuk'
-        : collections
-                .where((c) => c.id == destId)
-                .map((c) => c.name)
-                .firstOrNull ??
-            'Masuk';
-    showToast('Tersimpan ke $destName.');
+    final destName = collectionNameForId(destId);
+    showToast(tr.toastSavedTo(destName));
 
     try {
       final meta = await previewService.fetchMetadata(normalizedUrl);
@@ -626,7 +661,7 @@ class AppController extends ChangeNotifier {
       _isSavingLink = false;
       _moodTimer = Timer(const Duration(milliseconds: 1800), () {
         _mood = CompanionMood.happy;
-        _companionMessage = 'Kenyang! Tersimpan rapi di sakumu.';
+        _companionMessage = tr.moodSavedHappy;
         notifyListeners();
         _scheduleIdleReturn();
         _scheduleSleep();
@@ -657,11 +692,7 @@ class AppController extends ChangeNotifier {
       'is_read': nextRead,
     });
     _refreshAll();
-    showToast(
-      nextRead
-          ? 'Temuan ditandai sudah dibaca.'
-          : 'Temuan ditandai belum dibaca.',
-    );
+    showToast(tr.toastReadMarked(nextRead));
     notifyListeners();
   }
 
@@ -680,7 +711,7 @@ class AppController extends ChangeNotifier {
       'collection_id': collectionId,
     });
     _refreshAll();
-    showToast('Perubahan temuan disimpan.');
+    showToast(tr.toastDetailsSaved);
     notifyListeners();
   }
 
@@ -693,7 +724,7 @@ class AppController extends ChangeNotifier {
       'is_archived': false,
     });
     _refreshAll();
-    showToast('Temuan dipindahkan.');
+    showToast(tr.toastMoved);
     notifyListeners();
   }
 
@@ -705,9 +736,7 @@ class AppController extends ChangeNotifier {
       'is_archived': archive,
     });
     _refreshAll();
-    showToast(
-      archive ? 'Temuan dipindahkan ke Arsip.' : 'Temuan dikeluarkan dari Arsip.',
-    );
+    showToast(tr.toastArchived(archive));
     notifyListeners();
   }
 
@@ -719,7 +748,7 @@ class AppController extends ChangeNotifier {
       'move_to_trash': true,
     });
     _refreshAll();
-    showToast('1 temuan dipindahkan ke Sampah.');
+    showToast(tr.toastMovedToTrash);
     notifyListeners();
   }
 
@@ -731,7 +760,7 @@ class AppController extends ChangeNotifier {
       'restore_from_trash': true,
     });
     _refreshAll();
-    showToast('Temuan dipulihkan dari Sampah.');
+    showToast(tr.toastRestoredFromTrash);
     notifyListeners();
   }
 
@@ -740,7 +769,7 @@ class AppController extends ChangeNotifier {
     if (dir == null) return;
     bridge.deleteBookmarkForever(dir, id);
     _refreshAll();
-    showToast('Temuan dihapus permanen.');
+    showToast(tr.toastDeletedForever);
     notifyListeners();
   }
 
@@ -759,22 +788,22 @@ class AppController extends ChangeNotifier {
     _refreshAll();
     switch (action) {
       case 'move':
-        showToast('$count temuan dipindahkan.');
+        showToast(tr.toastBatchMoved(count));
         break;
       case 'archive':
-        showToast('$count temuan diarsipkan.');
+        showToast(tr.toastBatchArchived(count));
         break;
       case 'unarchive':
-        showToast('$count temuan dikeluarkan dari Arsip.');
+        showToast(tr.toastBatchUnarchived(count));
         break;
       case 'trash':
-        showToast('$count temuan dipindahkan ke Sampah.');
+        showToast(tr.toastBatchTrashed(count));
         break;
       case 'restore':
-        showToast('$count temuan dipulihkan.');
+        showToast(tr.toastBatchRestored(count));
         break;
       case 'delete_forever':
-        showToast('$count temuan dihapus permanen.');
+        showToast(tr.toastBatchDeletedForever(count));
         break;
     }
     notifyListeners();
@@ -785,7 +814,7 @@ class AppController extends ChangeNotifier {
     if (dir == null) return;
     final removed = bridge.emptyTrash(dir);
     _refreshAll();
-    showToast('$removed item di Sampah dihapus permanen.');
+    showToast(tr.toastTrashEmptied(removed));
     notifyListeners();
   }
 
@@ -804,11 +833,11 @@ class AppController extends ChangeNotifier {
         guardian: guardian,
       );
       _refreshAll();
-      showToast('Koleksi "${created.name}" dibuat.');
+      showToast(tr.toastCollectionCreated(created.name));
       notifyListeners();
       return created;
     } catch (e) {
-      showToast(e.toString().replaceFirst('Bad state: ', ''));
+      showToast(tr.localizeError(e.toString()));
       return null;
     }
   }
@@ -826,7 +855,7 @@ class AppController extends ChangeNotifier {
       _query = _query.copyWith(collectionId: () => null);
     }
     _refreshAll();
-    showToast('Koleksi dihapus. Link dipindahkan ke Masuk.');
+    showToast(tr.toastCollectionDeleted);
     notifyListeners();
   }
 
@@ -844,7 +873,7 @@ class AppController extends ChangeNotifier {
       companion: config,
     );
     _refreshAll();
-    showToast('Karakter "${config.name}" disimpan.');
+    showToast(tr.toastBuddySaved(config.name));
     notifyListeners();
   }
 
@@ -876,18 +905,36 @@ class AppController extends ChangeNotifier {
   }
 
   BackupPreview previewBackupJson(String raw) {
-    return bridge.previewBackup(raw);
+    final preview = bridge.previewBackup(raw);
+    if (!preview.valid && preview.error != null) {
+      return BackupPreview(
+        valid: false,
+        exportedAt: preview.exportedAt,
+        bookmarkCount: preview.bookmarkCount,
+        collectionCount: preview.collectionCount,
+        companionName: preview.companionName,
+        error: tr.localizeError(preview.error!),
+      );
+    }
+    return preview;
   }
 
   void applyBackupJson(String raw, String mode) {
     final dir = _dataDir;
     if (dir == null) return;
-    final res = bridge.restoreBackup(dir, backupJson: raw, mode: mode);
-    _refreshAll();
-    showToast(
-      'Cadangan diterapkan (${res['bookmarks']} link, ${res['collections']} koleksi).',
-    );
-    notifyListeners();
+    try {
+      final res = bridge.restoreBackup(dir, backupJson: raw, mode: mode);
+      _refreshAll();
+      showToast(
+        tr.toastBackupApplied(
+          res['bookmarks'] ?? 0,
+          res['collections'] ?? 0,
+        ),
+      );
+      notifyListeners();
+    } catch (e) {
+      showToast(tr.localizeError(e.toString()));
+    }
   }
 
   Future<void> clearServerPreviewCache() async {
@@ -895,7 +942,7 @@ class AppController extends ChangeNotifier {
     if (dir == null) return;
     await previewService.clearCachedPreviews(dir);
     _refreshAll();
-    showToast('Data cache preview dibersihkan.');
+    showToast(tr.toastCacheCleared);
     notifyListeners();
   }
 
@@ -906,20 +953,23 @@ class AppController extends ChangeNotifier {
       final res = bridge.restoreLegacy(dir);
       _refreshAll();
       showToast(
-        'Data lama dipulihkan (${res['bookmarks']} link, ${res['collections']} koleksi).',
+        tr.toastLegacyRestored(
+          res['bookmarks'] ?? 0,
+          res['collections'] ?? 0,
+        ),
       );
       notifyListeners();
     } catch (e) {
-      showToast(e.toString().replaceFirst('Bad state: ', ''));
+      showToast(tr.localizeError(e.toString()));
     }
   }
 
   String collectionNameForId(String? id) {
-    if (id == null) return 'Masuk';
+    if (id == null) return tr.inbox;
     for (final c in collections) {
       if (c.id == id) return c.name;
     }
-    return 'Masuk';
+    return tr.inbox;
   }
 
   @override

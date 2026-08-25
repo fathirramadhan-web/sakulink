@@ -199,52 +199,72 @@ class CollectionFolder {
 class RoomSceneOption {
   final String id;
   final String label;
+  final String labelEn;
   final String subtitle;
+  final String subtitleEn;
 
   const RoomSceneOption({
     required this.id,
     required this.label,
+    required this.labelEn,
     required this.subtitle,
+    required this.subtitleEn,
   });
+
+  String labelForLang(String language) => language == 'en' ? labelEn : label;
+  String subtitleForLang(String language) =>
+      language == 'en' ? subtitleEn : subtitle;
 
   static const List<RoomSceneOption> presets = [
     RoomSceneOption(
       id: 'studio',
       label: 'Studio Hangat',
+      labelEn: 'Warm Studio',
       subtitle: 'Jendela lengkung, meja kayu & tanaman pot',
+      subtitleEn: 'Arched window, wooden desk & potted plant',
     ),
     RoomSceneOption(
       id: 'taman',
       label: 'Taman Pagi',
+      labelEn: 'Morning Garden',
       subtitle: 'Bukit hijau, awan lembut & bunga liar',
+      subtitleEn: 'Green hills, soft clouds & wildflowers',
     ),
     RoomSceneOption(
       id: 'kafe',
       label: 'Pojok Kafe',
+      labelEn: 'Cafe Corner',
       subtitle: 'Lampu gantung hangat, rak bingkai & cangkir',
+      subtitleEn: 'Warm pendant lamp, framed art & mug',
     ),
     RoomSceneOption(
       id: 'pantai',
       label: 'Pesisir Tenang',
+      labelEn: 'Calm Coast',
       subtitle: 'Ombak biru lembut, pasir pantai & payung santai',
+      subtitleEn: 'Gentle blue waves, sandy shore & beach umbrella',
     ),
     RoomSceneOption(
       id: 'bintang',
       label: 'Langit Malam',
+      labelEn: 'Night Sky',
       subtitle: 'Bintang berkelip, planet bercincin & bulan sabit',
+      subtitleEn: 'Twinkling stars, ringed planet & crescent moon',
     ),
     RoomSceneOption(
       id: 'baca',
       label: 'Pojok Baca',
+      labelEn: 'Reading Nook',
       subtitle: 'Rak buku hangat, lampu baca & karpet nyaman',
+      subtitleEn: 'Warm bookshelf, reading lamp & cozy rug',
     ),
   ];
 
-  static String labelFor(String id) {
+  static String labelFor(String id, {String language = 'id'}) {
     for (final item in presets) {
-      if (item.id == id) return item.label;
+      if (item.id == id) return item.labelForLang(language);
     }
-    return 'Studio Hangat';
+    return language == 'en' ? 'Warm Studio' : 'Studio Hangat';
   }
 }
 
@@ -254,6 +274,7 @@ class AppSettings {
   final bool hapticsEnabled;
   final String? activeDestinationId;
   final String roomScene;
+  final String language;
 
   const AppSettings({
     required this.themeMode,
@@ -261,15 +282,18 @@ class AppSettings {
     required this.hapticsEnabled,
     required this.activeDestinationId,
     this.roomScene = 'studio',
+    this.language = 'id',
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
+    final rawLang = json['language'] as String?;
     return AppSettings(
       themeMode: (json['theme_mode'] as String?) ?? 'system',
       soundEnabled: (json['sound_enabled'] as bool?) ?? false,
       hapticsEnabled: (json['haptics_enabled'] as bool?) ?? true,
       activeDestinationId: json['active_destination_id'] as String?,
       roomScene: (json['room_scene'] as String?) ?? 'studio',
+      language: rawLang == 'en' ? 'en' : 'id',
     );
   }
 }

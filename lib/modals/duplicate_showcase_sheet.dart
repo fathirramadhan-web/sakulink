@@ -33,6 +33,7 @@ class _DuplicateShowcaseSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final tr = controller.tr;
     return Container(
       decoration: BoxDecoration(
         color: p.bg,
@@ -73,7 +74,7 @@ class _DuplicateShowcaseSheet extends StatelessWidget {
                             size: 15, color: p.primary),
                         const SizedBox(width: 6),
                         Text(
-                          'Link sudah ada di sakumu',
+                          tr.duplicateBadge,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -87,7 +88,7 @@ class _DuplicateShowcaseSheet extends StatelessWidget {
                   Semantics(
                     container: true,
                     button: true,
-                    label: 'Tutup',
+                    label: tr.close,
                     child: GestureDetector(
                       onTap: () => Navigator.of(context).pop(),
                       child: Container(
@@ -105,7 +106,7 @@ class _DuplicateShowcaseSheet extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Link yang sama tidak disimpan ulang agar rakmu tetap rapi.',
+                tr.duplicateSub,
                 style: TextStyle(fontSize: 13.5, color: p.muted),
               ),
               const SizedBox(height: 14),
@@ -120,6 +121,7 @@ class _DuplicateShowcaseSheet extends StatelessWidget {
                     bookmark: latest,
                     collectionName:
                         controller.collectionNameForId(latest.collectionId),
+                    strings: tr,
                     isSelecting: false,
                     isSelected: false,
                     onTap: () => controller.platform.openUrl(latest.url),
@@ -150,7 +152,7 @@ class _DuplicateShowcaseSheet extends StatelessWidget {
                       },
                       icon: Icon(Icons.bookmark_outline_rounded,
                           size: 18, color: p.ink),
-                      label: Text('Lihat di Rak', style: TextStyle(color: p.ink)),
+                      label: Text(tr.viewInShelf, style: TextStyle(color: p.ink)),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         side: BorderSide(color: p.border),
@@ -168,7 +170,7 @@ class _DuplicateShowcaseSheet extends StatelessWidget {
                         controller.platform.openUrl(bookmark.url);
                       },
                       icon: const Icon(Icons.north_east_rounded, size: 18),
-                      label: const Text('Buka link'),
+                      label: Text(tr.openLink),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: p.primary,
                         foregroundColor: Colors.white,

@@ -1,6 +1,7 @@
 ﻿import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:sakulink/l10n/app_strings.dart';
 import 'package:sakulink/models/app_models.dart';
 import 'package:sakulink/state/app_controller.dart';
 import 'package:sakulink/theme/app_theme.dart';
@@ -23,6 +24,7 @@ class CozyRoomScene extends StatefulWidget {
   final int savedToday;
   final bool isDark;
   final String roomScene;
+  final AppStrings strings;
   final VoidCallback onTapCompanion;
   final VoidCallback onPetCompanion;
   final VoidCallback onMoveLeft;
@@ -49,6 +51,7 @@ class CozyRoomScene extends StatefulWidget {
     required this.savedToday,
     required this.isDark,
     required this.roomScene,
+    this.strings = const AppStrings('id'),
     required this.onTapCompanion,
     required this.onPetCompanion,
     required this.onMoveLeft,
@@ -196,6 +199,7 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                       child: _TemuanPocketTile(
                         savedCount: widget.savedCount,
                         savedToday: widget.savedToday,
+                        strings: widget.strings,
                         onTap: widget.onTapTemuanCard,
                       ),
                     ),
@@ -228,7 +232,7 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                                     ),
                                     const SizedBox(width: 5),
                                     Text(
-                                      'Latar',
+                                      widget.strings.sceneButton,
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
@@ -245,8 +249,8 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                             container: true,
                             button: true,
                             label: widget.isDark
-                                ? 'Aktifkan tema terang'
-                                : 'Aktifkan tema gelap',
+                                ? widget.strings.switchToLightTheme
+                                : widget.strings.switchToDarkTheme,
                             child: GestureDetector(
                               onTap: widget.onToggleTheme,
                               child: Container(
@@ -346,7 +350,8 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                           top: buddyTop + danceJump + stepHop + angryHop,
                           child: Semantics(
                             button: true,
-                            label: 'Teman saku ${widget.companion.name}',
+                            label: widget.strings
+                                .buddySemantics(widget.companion.name),
                             child: GestureDetector(
                               onTap: widget.onTapCompanion,
                               onHorizontalDragUpdate: (details) {
@@ -402,9 +407,9 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                                             borderRadius:
                                                 BorderRadius.circular(12),
                                           ),
-                                          child: const Text(
-                                            'Sudah ada!',
-                                            style: TextStyle(
+                                          child: Text(
+                                            widget.strings.badgeAlreadySaved,
+                                            style: const TextStyle(
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w700,
                                               color: Colors.white,
@@ -424,9 +429,9 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                                             borderRadius:
                                                 BorderRadius.circular(12),
                                           ),
-                                          child: const Text(
-                                            'Hmph!',
-                                            style: TextStyle(
+                                          child: Text(
+                                            widget.strings.badgeAngry,
+                                            style: const TextStyle(
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w700,
                                               color: Colors.white,
@@ -446,9 +451,9 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                                             borderRadius:
                                                 BorderRadius.circular(12),
                                           ),
-                                          child: const Text(
-                                            'Pusing!',
-                                            style: TextStyle(
+                                          child: Text(
+                                            widget.strings.badgeDizzy,
+                                            style: const TextStyle(
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w700,
                                               color: Colors.white,
@@ -583,32 +588,37 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
                       left: 14,
                       right: 14,
                       bottom: 10,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _StageControlButton(
-                            icon: Icons.chevron_left_rounded,
-                            label: 'Kiri',
-                            active: false,
-                            onTap: widget.onMoveLeft,
-                          ),
-                          const SizedBox(width: 8),
-                          _StageControlButton(
-                            icon: widget.isDancing
-                                ? Icons.music_note_rounded
-                                : Icons.music_note_outlined,
-                            label: widget.isDancing ? 'Joget!' : 'Menari',
-                            active: widget.isDancing,
-                            onTap: widget.onToggleDance,
-                          ),
-                          const SizedBox(width: 8),
-                          _StageControlButton(
-                            icon: Icons.chevron_right_rounded,
-                            label: 'Kanan',
-                            active: false,
-                            onTap: widget.onMoveRight,
-                          ),
-                        ],
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _StageControlButton(
+                              icon: Icons.chevron_left_rounded,
+                              label: widget.strings.moveLeft,
+                              active: false,
+                              onTap: widget.onMoveLeft,
+                            ),
+                            const SizedBox(width: 8),
+                            _StageControlButton(
+                              icon: widget.isDancing
+                                  ? Icons.music_note_rounded
+                                  : Icons.music_note_outlined,
+                              label: widget.isDancing
+                                  ? widget.strings.dancing
+                                  : widget.strings.dance,
+                              active: widget.isDancing,
+                              onTap: widget.onToggleDance,
+                            ),
+                            const SizedBox(width: 8),
+                            _StageControlButton(
+                              icon: Icons.chevron_right_rounded,
+                              label: widget.strings.moveRight,
+                              active: false,
+                              onTap: widget.onMoveRight,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -625,11 +635,13 @@ class _CozyRoomSceneState extends State<CozyRoomScene>
 class _TemuanPocketTile extends StatelessWidget {
   final int savedCount;
   final int savedToday;
+  final AppStrings strings;
   final VoidCallback onTap;
 
   const _TemuanPocketTile({
     required this.savedCount,
     required this.savedToday,
+    required this.strings,
     required this.onTap,
   });
 
@@ -660,7 +672,7 @@ class _TemuanPocketTile extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'TEMUAN',
+                    strings.findsBadgeTitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -682,8 +694,8 @@ class _TemuanPocketTile extends StatelessWidget {
             ),
             Text(
               savedToday > 0
-                  ? '$savedToday hari ini'
-                  : (savedCount > 0 ? 'buka saku' : 'belum ada'),
+                  ? strings.savedTodayCountLabel(savedToday)
+                  : (savedCount > 0 ? strings.openPocket : strings.emptyYet),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 10.5, color: p.primary),

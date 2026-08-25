@@ -1,4 +1,5 @@
 ﻿import 'package:material_ui/material_ui.dart';
+import 'package:sakulink/l10n/app_strings.dart';
 import 'package:sakulink/models/app_models.dart';
 import 'package:sakulink/state/app_controller.dart';
 import 'package:sakulink/theme/app_theme.dart';
@@ -7,12 +8,14 @@ import 'package:sakulink/widgets/companion_painter.dart';
 class ToastBanner extends StatelessWidget {
   final String message;
   final CompanionConfig companion;
+  final AppStrings strings;
   final VoidCallback onDismiss;
 
   const ToastBanner({
     super.key,
     required this.message,
     required this.companion,
+    this.strings = const AppStrings('id'),
     required this.onDismiss,
   });
 
@@ -65,7 +68,7 @@ class ToastBanner extends StatelessWidget {
                 Semantics(
                   container: true,
                   button: true,
-                  label: 'Tutup notifikasi',
+                  label: strings.closeNotification,
                   child: GestureDetector(
                     onTap: onDismiss,
                     child: Icon(Icons.close_rounded, size: 20, color: p.muted),

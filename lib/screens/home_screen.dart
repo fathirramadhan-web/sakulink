@@ -88,13 +88,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _pasteFromClipboard() async {
     final clip = await Clipboard.getData(Clipboard.kTextPlain);
+    final tr = widget.controller.tr;
     final text = clip?.text?.trim() ?? '';
     if (text.isNotEmpty) {
       _linkCtrl.text = text;
       _focusNode.requestFocus();
     } else {
       _focusNode.requestFocus();
-      widget.controller.showToast('Tempel atau ketik tautan di kotak simpan.');
+      widget.controller.showToast(tr.pasteHintPrompt);
     }
   }
 
@@ -124,6 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
+    final tr = c.tr;
     final p = SakuPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasText = _linkCtrl.text.trim().isNotEmpty;
@@ -136,7 +138,10 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.only(bottom: 24),
         child: Column(
           children: [
-            const EditorialHeader(secondaryLabel: 'KOLEKSI'),
+            EditorialHeader(
+              secondaryLabel: tr.headerCollectionsLabel,
+              strings: tr,
+            ),
             Padding(
               padding: compact
                   ? const EdgeInsets.fromLTRB(20, 0, 20, 6)
@@ -163,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               size: 17, color: p.primary),
                           const SizedBox(width: 6),
                           Text(
-                            'Buat koleksi',
+                            tr.createCollection,
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
@@ -193,6 +198,7 @@ class _HomeScreenState extends State<HomeScreen> {
               savedToday: c.stats.savedToday,
               isDark: isDark,
               roomScene: c.settings.roomScene,
+              strings: tr,
               onTapCompanion: c.tapCompanion,
               onPetCompanion: c.petCompanion,
               onMoveLeft: c.moveCompanionLeft,
@@ -234,7 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           onPressed: _pasteFromClipboard,
                           icon: Icon(Icons.add_circle_outline_rounded,
                               size: 24, color: p.primary),
-                          tooltip: 'Tempel dari papan klip',
+                          tooltip: tr.pasteFromClipboard,
                         ),
                         Expanded(
                           child: TextField(
@@ -245,7 +251,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             onSubmitted: (_) => _submitLink(),
                             style: TextStyle(fontSize: 15, color: p.ink),
                             decoration: InputDecoration(
-                              hintText: 'Tempel link untuk disimpan...',
+                              hintText: tr.linkInputHint,
                               hintStyle:
                                   TextStyle(fontSize: 14.5, color: p.muted),
                               border: InputBorder.none,
@@ -258,7 +264,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           container: true,
                           button: true,
                           enabled: hasText && !c.isSavingLink,
-                          label: 'Kirim tautan',
+                          label: tr.sendLinkLabel,
                           child: GestureDetector(
                             onTap:
                                 hasText && !c.isSavingLink ? _submitLink : null,
@@ -294,7 +300,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Row(
                         children: [
                           Text(
-                            'Simpan ke',
+                            tr.saveTo,
                             style: TextStyle(fontSize: 12.5, color: p.muted),
                           ),
                           const SizedBox(width: 8),

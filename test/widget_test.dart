@@ -1226,4 +1226,169 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets(
+      'Switching language between Indonesian and English updates screens, modals, companion copy, and errors without overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_lang_');
+    try {
+      final bridge = RustBridge();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        previewService: _SlowPreviewService(bridge),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+      expect(ctrl.language, 'id');
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.tap(find.text('Settings'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('Tampilan'), findsOneWidget);
+      expect(find.text('Bahasa'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('English'));
+      await tester.tap(find.text('English'));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(ctrl.language, 'en');
+      expect(tester.takeException(), isNull);
+      expect(find.text('Language switched to English.'), findsOneWidget);
+      expect(find.text('Appearance'), findsOneWidget);
+      expect(find.text('Language'), findsOneWidget);
+      expect(find.text('Edit buddy'), findsOneWidget);
+      expect(find.text('Change scene'), findsOneWidget);
+      expect(find.text('Stored locally on this device.'), findsAtLeastNWidgets(1));
+
+      await tester.ensureVisible(find.text('Privacy policy'));
+      await tester.tap(find.text('Privacy policy'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('SakuLink Privacy Policy'), findsOneWidget);
+      await tester.tap(find.text('Back to SakuLink'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      await tester.tap(find.text('Home'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('Zzz... taking a quick nap.'), findsAtLeastNWidgets(1));
+      expect(find.text('Paste a link to save...'), findsOneWidget);
+      expect(find.text('New collection'), findsOneWidget);
+      expect(find.text('Save to'), findsOneWidget);
+      expect(find.text('FINDS'), findsOneWidget);
+      expect(find.text('Scene'), findsOneWidget);
+      expect(find.text('Left'), findsOneWidget);
+      expect(find.text('Dance'), findsOneWidget);
+      expect(find.text('Right'), findsOneWidget);
+
+      final linkField = find.descendant(
+        of: find.byType(HomeScreen),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(linkField, 'ftp://invalid.example.com');
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Save link'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('Use an http or https link'), findsOneWidget);
+
+      await tester.enterText(linkField, 'https://lang-test.example.com');
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Save link'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('Saved to Inbox.'), findsOneWidget);
+
+      await tester.tap(find.text('Saved'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('Your shelf'), findsOneWidget);
+      expect(find.text('Search your finds...'), findsOneWidget);
+      expect(find.text('COLLECTIONS'), findsOneWidget);
+      expect(find.text('New'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Filter & sort'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Filter & sort'), findsOneWidget);
+      expect(find.text('View 1 links'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Close'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      await tester.tap(find.text('Me'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('Your summary'), findsOneWidget);
+      expect(find.text('Saved today'), findsOneWidget);
+      expect(find.text('Archived finds'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('Selected language persists across restarts and can switch back to Indonesian',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_lang_persist_');
+    try {
+      final bridge = RustBridge();
+      final ctrl1 = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        previewService: _SlowPreviewService(bridge),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl1.init();
+      ctrl1.setLanguage('en');
+      await tester.pump(const Duration(seconds: 4));
+      ctrl1.dispose();
+
+      final ctrl2 = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        previewService: _SlowPreviewService(bridge),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl2.init();
+      expect(ctrl2.language, 'en');
+      expect(ctrl2.settings.language, 'en');
+      expect(ctrl2.companionMessage, 'Zzz... taking a quick nap.');
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl2));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(find.text('Settings'));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.ensureVisible(find.text('Indonesia'));
+      await tester.tap(find.text('Indonesia'));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(ctrl2.language, 'id');
+      expect(find.text('Tampilan'), findsOneWidget);
+      expect(find.text('Bahasa diubah ke Indonesia.'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4));
+      ctrl2.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

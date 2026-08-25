@@ -41,7 +41,7 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
         json,
       );
       if (ok) {
-        widget.controller.showToast('File cadangan JSON berhasil disimpan.');
+        widget.controller.showToast(widget.controller.tr.toastBackupExported);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -75,6 +75,7 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final tr = widget.controller.tr;
 
     return Container(
       constraints: BoxConstraints(
@@ -108,14 +109,14 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Cadangkan &\npindahkan data',
+                            tr.backupSheetHeading,
                             style: SakuTheme.serif(context, size: 28),
                           ),
                         ),
                         Semantics(
                           container: true,
                           button: true,
-                          label: 'Tutup',
+                          label: tr.close,
                           child: GestureDetector(
                             onTap: () => Navigator.of(context).pop(),
                             child: Container(
@@ -133,7 +134,7 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Temuanmu tersimpan di perangkat ini. Untuk pindah HP, simpan file cadangan dan buka file tersebut di HP baru. Belum ada sinkronisasi otomatis antarperangkat.',
+                      tr.backupSheetIntro,
                       style: TextStyle(fontSize: 14, color: p.muted),
                     ),
                     const SizedBox(height: 18),
@@ -152,7 +153,7 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Tinjauan file cadangan',
+                                    tr.backupPreviewTitle,
                                     style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
@@ -161,7 +162,11 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    '${_preview!.bookmarkCount} link · ${_preview!.collectionCount} koleksi · Teman "${_preview!.companionName}"',
+                                    tr.backupPreviewSummary(
+                                      _preview!.bookmarkCount,
+                                      _preview!.collectionCount,
+                                      _preview!.companionName,
+                                    ),
                                     style: TextStyle(fontSize: 13.5, color: p.ink),
                                   ),
                                   const SizedBox(height: 12),
@@ -178,7 +183,7 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
                                             ),
                                           ),
                                           child: Text(
-                                            'Gabungkan',
+                                            tr.mergeButton,
                                             style: TextStyle(color: p.ink),
                                           ),
                                         ),
@@ -197,7 +202,7 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
                                                   BorderRadius.circular(18),
                                             ),
                                           ),
-                                          child: const Text('Ganti semua'),
+                                          child: Text(tr.replaceAllButton),
                                         ),
                                       ),
                                     ],
@@ -205,7 +210,7 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
                                 ],
                               )
                             : Text(
-                                _preview!.error ?? 'File cadangan tidak valid.',
+                                _preview!.error ?? tr.invalidBackupFile,
                                 style: TextStyle(color: p.danger),
                               ),
                       ),
@@ -230,7 +235,7 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Buat file cadangan',
+                                    tr.createBackupTitle,
                                     style: TextStyle(
                                       fontSize: 15.5,
                                       fontWeight: FontWeight.w600,
@@ -238,7 +243,7 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
                                     ),
                                   ),
                                   Text(
-                                    'Di HP lama · simpan file JSON',
+                                    tr.createBackupSub,
                                     style: TextStyle(
                                         fontSize: 13, color: p.muted),
                                   ),
@@ -268,7 +273,7 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Buka file cadangan',
+                                    tr.openBackupTitle,
                                     style: TextStyle(
                                       fontSize: 15.5,
                                       fontWeight: FontWeight.w600,
@@ -276,7 +281,7 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
                                     ),
                                   ),
                                   Text(
-                                    'Di HP baru · tinjau sebelum disimpan',
+                                    tr.openBackupSub,
                                     style: TextStyle(
                                         fontSize: 13, color: p.muted),
                                   ),
@@ -289,7 +294,7 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
                     ),
                     const SizedBox(height: 22),
                     Text(
-                      'Pindah HP dalam 3 langkah',
+                      tr.transferStepsTitle,
                       style: TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w600,
@@ -299,20 +304,20 @@ class _BackupTransferSheetState extends State<_BackupTransferSheet> {
                     const SizedBox(height: 12),
                     _stepItem(
                       p,
-                      '1. Buat cadangan di HP lama',
-                      'Tekan Buat file cadangan, lalu pilih tempat menyimpan file .json. Pastikan file sudah selesai ditulis.',
+                      tr.step1Title,
+                      tr.step1Body,
                     ),
                     const SizedBox(height: 10),
                     _stepItem(
                       p,
-                      '2. Pindahkan file cadangan',
-                      'Kirim file .json tersebut ke HP baru lewat penyimpanan cloud, kabel data, atau berbagi lokal.',
+                      tr.step2Title,
+                      tr.step2Body,
                     ),
                     const SizedBox(height: 10),
                     _stepItem(
                       p,
-                      '3. Buka dan tinjau di HP baru',
-                      'Tekan Buka file cadangan di HP baru, periksa ringkasan link dan koleksi, lalu pilih Gabungkan atau Ganti semua.',
+                      tr.step3Title,
+                      tr.step3Body,
                     ),
                   ],
                 ),

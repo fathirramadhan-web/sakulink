@@ -28,6 +28,7 @@ class _RoomBackdropSheet extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final activeId = controller.settings.roomScene;
+        final tr = controller.tr;
         return ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height * 0.90,
@@ -68,12 +69,12 @@ class _RoomBackdropSheet extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Latar belakang karakter',
+                              tr.roomBackdropSheetTitle,
                               style: SakuTheme.serif(context, size: 22),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Pilih suasana ruang yang menemani teman sakumu.',
+                              tr.roomBackdropSheetSub,
                               style: TextStyle(fontSize: 13, color: p.muted),
                             ),
                           ],
@@ -81,7 +82,7 @@ class _RoomBackdropSheet extends StatelessWidget {
                       ),
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        tooltip: 'Tutup',
+                        tooltip: tr.close,
                         icon: Icon(Icons.close_rounded, color: p.muted),
                       ),
                     ],
@@ -151,7 +152,7 @@ class _RoomBackdropSheet extends StatelessWidget {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                preset.label,
+                                preset.labelForLang(controller.language),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -162,7 +163,7 @@ class _RoomBackdropSheet extends StatelessWidget {
                               ),
                               const SizedBox(height: 1),
                               Text(
-                                preset.subtitle,
+                                preset.subtitleForLang(controller.language),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(

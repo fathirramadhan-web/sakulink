@@ -25,6 +25,7 @@ class _DestinationPickerSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final tr = controller.tr;
     final activeId = controller.settings.activeDestinationId;
     final mains =
         controller.collections.where((c) => c.parentId == null).toList();
@@ -60,12 +61,12 @@ class _DestinationPickerSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Simpan link ke',
+                          tr.saveLinkToTitle,
                           style: SakuTheme.serif(context, size: 28),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Pilih tempat untuk link berikutnya.',
+                          tr.saveLinkToSub,
                           style: TextStyle(fontSize: 14, color: p.muted),
                         ),
                       ],
@@ -74,7 +75,7 @@ class _DestinationPickerSheet extends StatelessWidget {
                   Semantics(
                     container: true,
                     button: true,
-                    label: 'Tutup',
+                    label: tr.close,
                     child: GestureDetector(
                       onTap: () => Navigator.of(context).pop(),
                       child: Container(
@@ -97,9 +98,8 @@ class _DestinationPickerSheet extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(22, 10, 22, 16),
                 children: [
                   _DestinationTile(
-                    title: 'Masuk',
-                    subtitle:
-                        'Tanpa koleksi · ${controller.stats.inboxCount} bookmark',
+                    title: tr.inbox,
+                    subtitle: tr.inboxCountSub(controller.stats.inboxCount),
                     companion: controller.companion.inboxGuardian,
                     selected: activeId == null,
                     onTap: () {
@@ -111,7 +111,7 @@ class _DestinationPickerSheet extends StatelessWidget {
                     const SizedBox(height: 8),
                     _DestinationTile(
                       title: mainCol.name,
-                      subtitle: '${mainCol.itemCount} bookmark',
+                      subtitle: tr.collectionCountSub(mainCol.itemCount),
                       companion: mainCol.guardian,
                       selected: activeId == mainCol.id,
                       onTap: () {
@@ -127,7 +127,7 @@ class _DestinationPickerSheet extends StatelessWidget {
                         child: _DestinationTile(
                           title: sub.name,
                           subtitle:
-                              'Subfolder ${mainCol.name} · ${sub.itemCount} bookmark',
+                              tr.subfolderCountSub(mainCol.name, sub.itemCount),
                           companion: sub.guardian,
                           selected: activeId == sub.id,
                           onTap: () {
@@ -144,7 +144,7 @@ class _DestinationPickerSheet extends StatelessWidget {
                     leading: Icon(Icons.create_new_folder_outlined,
                         color: p.primary),
                     title: Text(
-                      'Buat koleksi baru',
+                      tr.createNewCollectionRow,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: p.ink,

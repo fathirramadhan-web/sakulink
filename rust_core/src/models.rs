@@ -79,6 +79,10 @@ fn default_room_scene() -> String {
     "studio".to_string()
 }
 
+fn default_language() -> String {
+    "id".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     pub theme_mode: String,
@@ -87,6 +91,8 @@ pub struct AppSettings {
     pub active_destination_id: Option<String>,
     #[serde(default = "default_room_scene")]
     pub room_scene: String,
+    #[serde(default = "default_language")]
+    pub language: String,
 }
 
 impl Default for AppSettings {
@@ -97,6 +103,7 @@ impl Default for AppSettings {
             haptics_enabled: true,
             active_destination_id: None,
             room_scene: default_room_scene(),
+            language: default_language(),
         }
     }
 }

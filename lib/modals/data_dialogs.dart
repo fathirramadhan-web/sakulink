@@ -11,6 +11,7 @@ Future<void> showClearPreviewDialog(
     backgroundColor: Colors.transparent,
     builder: (ctx) {
       final p = SakuPalette.of(ctx);
+      final tr = controller.tr;
       return Container(
         decoration: BoxDecoration(
           color: p.bg,
@@ -25,12 +26,12 @@ Future<void> showClearPreviewDialog(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Hapus data preview?',
+                  tr.clearPreviewDialogTitle,
                   style: SakuTheme.serif(ctx, size: 26),
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Cache gambar thumbnail dan berkas preview sementara akan dibersihkan dari perangkat. Bookmark, koleksi, catatan, dan pengaturan karakter kamu tetap tersimpan dengan aman.',
+                  tr.clearPreviewDialogBody,
                   style: TextStyle(fontSize: 14, color: p.muted, height: 1.45),
                 ),
                 const SizedBox(height: 24),
@@ -46,7 +47,7 @@ Future<void> showClearPreviewDialog(
                           borderRadius: BorderRadius.circular(20),
                         ),
                       ),
-                      child: Text('Batal', style: TextStyle(color: p.ink)),
+                      child: Text(tr.cancel, style: TextStyle(color: p.ink)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -65,8 +66,8 @@ Future<void> showClearPreviewDialog(
                             borderRadius: BorderRadius.circular(22),
                           ),
                         ),
-                        child: const Text(
-                          'Bersihkan cache',
+                        child: Text(
+                          tr.clearCacheButton,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -94,6 +95,7 @@ Future<void> showLegacyRecoveryDialog(
     backgroundColor: Colors.transparent,
     builder: (ctx) {
       final p = SakuPalette.of(ctx);
+      final tr = controller.tr;
       final legacy = controller.legacy;
       return Container(
         decoration: BoxDecoration(
@@ -109,19 +111,20 @@ Future<void> showLegacyRecoveryDialog(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Pemulihan data lama',
+                  tr.legacyDialogTitle,
                   style: SakuTheme.serif(ctx, size: 26),
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Salinan sumber lama disimpan terpisah dari temuanmu setiap kali kamu menerapkan file cadangan baru. Salinan ini tersimpan lokal di perangkat ini.',
+                  tr.legacyDialogBody,
                   style: TextStyle(fontSize: 14, color: p.muted, height: 1.45),
                 ),
                 const SizedBox(height: 14),
                 Text(
                   legacy.hasSnapshot
-                      ? 'Tersedia salinan data sebelum pemulihan terakhir (${legacy.bookmarkCount} link, ${legacy.collectionCount} koleksi).'
-                      : 'Belum ada sumber data lama yang disimpan. Untuk pindah HP, buka Cadangkan & pindahkan data di Settings, lalu pilih Buat file cadangan.',
+                      ? tr.legacySnapshotAvailable(
+                          legacy.bookmarkCount, legacy.collectionCount)
+                      : tr.legacySnapshotEmpty,
                   style: TextStyle(fontSize: 14.5, color: p.ink, height: 1.45),
                 ),
                 const SizedBox(height: 22),
@@ -139,9 +142,9 @@ Future<void> showLegacyRecoveryDialog(
                           borderRadius: BorderRadius.circular(20),
                         ),
                       ),
-                      child: const Text(
-                        'Selesai',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                      child: Text(
+                        tr.done,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
                     if (legacy.hasSnapshot) ...[
@@ -161,8 +164,8 @@ Future<void> showLegacyRecoveryDialog(
                               borderRadius: BorderRadius.circular(20),
                             ),
                           ),
-                          child: const Text(
-                            'Pulihkan salinan',
+                          child: Text(
+                            tr.restoreSnapshotButton,
                             style: TextStyle(fontWeight: FontWeight.w600),
                           ),
                         ),
@@ -190,6 +193,7 @@ Future<void> showEmptyTrashDialog(
     backgroundColor: Colors.transparent,
     builder: (ctx) {
       final p = SakuPalette.of(ctx);
+      final tr = controller.tr;
       return Container(
         decoration: BoxDecoration(
           color: p.bg,
@@ -204,12 +208,12 @@ Future<void> showEmptyTrashDialog(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Kosongkan Sampah?',
+                  tr.emptyTrashDialogTitle,
                   style: SakuTheme.serif(ctx, size: 26),
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  '$count temuan di Sampah akan dihapus permanen dan tidak dapat dipulihkan kembali.',
+                  tr.emptyTrashDialogBody(count),
                   style: TextStyle(fontSize: 14, color: p.muted, height: 1.45),
                 ),
                 const SizedBox(height: 24),
@@ -225,7 +229,7 @@ Future<void> showEmptyTrashDialog(
                           borderRadius: BorderRadius.circular(20),
                         ),
                       ),
-                      child: Text('Batal', style: TextStyle(color: p.ink)),
+                      child: Text(tr.cancel, style: TextStyle(color: p.ink)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -243,8 +247,8 @@ Future<void> showEmptyTrashDialog(
                             borderRadius: BorderRadius.circular(22),
                           ),
                         ),
-                        child: const Text(
-                          'Hapus permanen',
+                        child: Text(
+                          tr.deleteForever,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,

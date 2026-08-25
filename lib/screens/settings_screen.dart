@@ -19,6 +19,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final tr = controller.tr;
     final comp = controller.companion.current;
     final canUndo = controller.companion.undoStack.isNotEmpty;
     final settings = controller.settings;
@@ -29,7 +30,7 @@ class SettingsScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const EditorialHeader(),
+          EditorialHeader(strings: tr),
           SizedBox(height: compact ? 8 : 14),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -102,15 +103,15 @@ class SettingsScreen extends StatelessWidget {
                         _CompactStudioBtn(
                           icon: Icons.edit_outlined,
                           iconColor: p.primary,
-                          label: 'Ubah karakter',
+                          label: tr.editBuddy,
                           labelColor: p.ink,
                           onTap: () async {
                             final updated = await showCompanionStudioSheet(
                               context,
                               controller: controller,
                               initial: comp,
-                              title: 'Teman di Home',
-                              confirmLabel: 'Simpan karakter',
+                              title: tr.homeBuddyTitle,
+                              confirmLabel: tr.saveBuddy,
                             );
                             if (updated != null) {
                               controller.saveCompanion(updated);
@@ -121,7 +122,7 @@ class SettingsScreen extends StatelessWidget {
                         _CompactStudioBtn(
                           icon: Icons.shuffle_rounded,
                           iconColor: p.sage,
-                          label: 'Acak',
+                          label: tr.randomize,
                           labelColor: p.ink,
                           onTap: controller.randomizeCompanion,
                         ),
@@ -129,7 +130,7 @@ class SettingsScreen extends StatelessWidget {
                         _CompactStudioBtn(
                           icon: Icons.undo_rounded,
                           iconColor: canUndo ? p.ink : p.muted,
-                          label: 'Urungkan',
+                          label: tr.undo,
                           labelColor: canUndo ? p.ink : p.muted,
                           onTap: canUndo ? controller.undoCompanion : null,
                         ),
@@ -168,7 +169,7 @@ class SettingsScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Latar belakang',
+                                tr.backdropTitle,
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
@@ -176,7 +177,10 @@ class SettingsScreen extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                RoomSceneOption.labelFor(settings.roomScene),
+                                RoomSceneOption.labelFor(
+                                  settings.roomScene,
+                                  language: settings.language,
+                                ),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: p.muted,
@@ -193,7 +197,7 @@ class SettingsScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            'Ganti latar',
+                            tr.changeBackdrop,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -212,7 +216,7 @@ class SettingsScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Text(
-              'Tampilan',
+              tr.appearanceSection,
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
@@ -235,7 +239,7 @@ class SettingsScreen extends StatelessWidget {
                   Expanded(
                     child: _ThemeOption(
                       icon: Icons.settings_outlined,
-                      label: 'Ikuti perangkat',
+                      label: tr.themeSystem,
                       selected: settings.themeMode == 'system',
                       onTap: () => controller.setThemeMode('system'),
                     ),
@@ -243,7 +247,7 @@ class SettingsScreen extends StatelessWidget {
                   Expanded(
                     child: _ThemeOption(
                       icon: Icons.wb_sunny_outlined,
-                      label: 'Terang',
+                      label: tr.themeLight,
                       selected: settings.themeMode == 'light',
                       onTap: () => controller.setThemeMode('light'),
                     ),
@@ -251,9 +255,53 @@ class SettingsScreen extends StatelessWidget {
                   Expanded(
                     child: _ThemeOption(
                       icon: Icons.nights_stay_outlined,
-                      label: 'Gelap',
+                      label: tr.themeDark,
                       selected: settings.themeMode == 'dark',
                       onTap: () => controller.setThemeMode('dark'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              tr.languageSection,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: p.muted,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: p.card,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: p.border),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _ThemeOption(
+                      icon: Icons.public_rounded,
+                      label: tr.languageId,
+                      selected: settings.language != 'en',
+                      onTap: () => controller.setLanguage('id'),
+                    ),
+                  ),
+                  Expanded(
+                    child: _ThemeOption(
+                      icon: Icons.translate_rounded,
+                      label: tr.languageEn,
+                      selected: settings.language == 'en',
+                      onTap: () => controller.setLanguage('en'),
                     ),
                   ),
                 ],
@@ -282,16 +330,14 @@ class SettingsScreen extends StatelessWidget {
                       color: p.primary,
                     ),
                     title: Text(
-                      'Suara karakter',
+                      tr.soundTitle,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: p.ink,
                       ),
                     ),
                     subtitle: Text(
-                      settings.soundEnabled
-                          ? 'Aktif · nada lembut saat menyentuh'
-                          : 'Nonaktif',
+                      settings.soundEnabled ? tr.soundOnSub : tr.offLabel,
                       style: TextStyle(fontSize: 13, color: p.muted),
                     ),
                     activeTrackColor: p.primary,
@@ -304,16 +350,14 @@ class SettingsScreen extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
                     secondary: Icon(Icons.vibration_rounded, color: p.sage),
                     title: Text(
-                      'Getaran sentuh',
+                      tr.hapticsTitle,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: p.ink,
                       ),
                     ),
                     subtitle: Text(
-                      settings.hapticsEnabled
-                          ? 'Aktif · getaran lembut saat menyentuh karakter'
-                          : 'Nonaktif',
+                      settings.hapticsEnabled ? tr.hapticsOnSub : tr.offLabel,
                       style: TextStyle(fontSize: 13, color: p.muted),
                     ),
                     activeTrackColor: p.sage,
@@ -328,7 +372,7 @@ class SettingsScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Text(
-              'Data',
+              tr.dataSection,
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
@@ -350,8 +394,8 @@ class SettingsScreen extends StatelessWidget {
                 children: [
                   _DataRow(
                     icon: Icons.cleaning_services_outlined,
-                    title: 'Hapus data cache preview',
-                    subtitle: 'Bookmark di perangkat tetap tersimpan',
+                    title: tr.clearCacheTitle,
+                    subtitle: tr.clearCacheSub,
                     onTap: () => showClearPreviewDialog(
                       context,
                       controller: controller,
@@ -360,8 +404,8 @@ class SettingsScreen extends StatelessWidget {
                   Divider(color: p.border, height: 1, indent: 18, endIndent: 18),
                   _DataRow(
                     icon: Icons.download_rounded,
-                    title: 'Cadangkan & pindahkan data',
-                    subtitle: 'Panduan pindah HP, buat dan buka cadangan',
+                    title: tr.backupTransferTitle,
+                    subtitle: tr.backupTransferSub,
                     onTap: () => showBackupTransferSheet(
                       context,
                       controller: controller,
@@ -370,8 +414,8 @@ class SettingsScreen extends StatelessWidget {
                   Divider(color: p.border, height: 1, indent: 18, endIndent: 18),
                   _DataRow(
                     icon: Icons.history_rounded,
-                    title: 'Pemulihan data lama',
-                    subtitle: 'Salinan sumber data sebelum pemulihan terakhir',
+                    title: tr.legacyRecoveryTitle,
+                    subtitle: tr.legacyRecoverySub,
                     onTap: () => showLegacyRecoveryDialog(
                       context,
                       controller: controller,
@@ -380,8 +424,8 @@ class SettingsScreen extends StatelessWidget {
                   Divider(color: p.border, height: 1, indent: 18, endIndent: 18),
                   _DataRow(
                     icon: Icons.delete_outline_rounded,
-                    title: 'Sampah',
-                    subtitle: 'Dapat dipulihkan selama 30 hari',
+                    title: tr.trash,
+                    subtitle: tr.trashSub,
                     onTap: () => controller.jumpToSavedFilter(scope: 'trash'),
                   ),
                 ],
@@ -400,11 +444,11 @@ class SettingsScreen extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: _DataRow(
                 icon: Icons.link_rounded,
-                title: 'Kebijakan privasi',
-                subtitle: 'Data perangkat dan layanan preview',
+                title: tr.privacyPolicyTitle,
+                subtitle: tr.privacyPolicySub,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => const PrivacyScreen(),
+                    builder: (_) => PrivacyScreen(strings: tr),
                   ),
                 ),
               ),
@@ -427,7 +471,7 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Tersimpan lokal di perangkat ini.',
+                    tr.localStorageNotice,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13, color: p.muted),
                   ),

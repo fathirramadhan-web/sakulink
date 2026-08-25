@@ -1,13 +1,16 @@
 ﻿import 'package:material_ui/material_ui.dart';
+import 'package:sakulink/l10n/app_strings.dart';
 import 'package:sakulink/theme/app_theme.dart';
 
 class FloatingNavBar extends StatelessWidget {
   final int currentIndex;
+  final AppStrings strings;
   final ValueChanged<int> onSelect;
 
   const FloatingNavBar({
     super.key,
     required this.currentIndex,
+    this.strings = const AppStrings('id'),
     required this.onSelect,
   });
 
@@ -40,7 +43,7 @@ class FloatingNavBar extends StatelessWidget {
               _NavItem(
                 icon: Icons.home_outlined,
                 activeIcon: Icons.home_rounded,
-                label: 'Home',
+                label: strings.navHome,
                 selected: currentIndex == 0,
                 compact: compact,
                 onTap: () => onSelect(0),
@@ -48,7 +51,7 @@ class FloatingNavBar extends StatelessWidget {
               _NavItem(
                 icon: Icons.bookmark_border_rounded,
                 activeIcon: Icons.bookmark_rounded,
-                label: 'Saved',
+                label: strings.navSaved,
                 selected: currentIndex == 1,
                 compact: compact,
                 onTap: () => onSelect(1),
@@ -56,7 +59,7 @@ class FloatingNavBar extends StatelessWidget {
               _NavItem(
                 icon: Icons.person_outline_rounded,
                 activeIcon: Icons.person_rounded,
-                label: 'Me',
+                label: strings.navMe,
                 selected: currentIndex == 2,
                 compact: compact,
                 onTap: () => onSelect(2),
@@ -64,7 +67,7 @@ class FloatingNavBar extends StatelessWidget {
               _NavItem(
                 icon: Icons.settings_outlined,
                 activeIcon: Icons.settings_rounded,
-                label: 'Settings',
+                label: strings.navSettings,
                 selected: currentIndex == 3,
                 compact: compact,
                 onTap: () => onSelect(3),

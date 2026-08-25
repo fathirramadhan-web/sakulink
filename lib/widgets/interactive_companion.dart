@@ -121,6 +121,7 @@ class _InteractiveCompanionState extends State<InteractiveCompanion>
       ]),
       builder: (context, _) {
         final c = widget.controller;
+        final tr = c.tr;
         final mood = c.mood;
 
         final breath = math.sin(_idleCtrl.value * math.pi) * 0.025;
@@ -173,7 +174,7 @@ class _InteractiveCompanionState extends State<InteractiveCompanion>
 
         return Semantics(
           button: true,
-          label: 'Teman saku ${c.companion.current.name}',
+          label: tr.buddySemantics(c.companion.current.name),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: c.tapCompanion,
@@ -220,7 +221,7 @@ class _InteractiveCompanionState extends State<InteractiveCompanion>
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          'Hmph!',
+                          tr.badgeAngry,
                           style: TextStyle(
                             fontSize: widget.size < 80 ? 9 : 10.5,
                             fontWeight: FontWeight.w700,
@@ -242,7 +243,7 @@ class _InteractiveCompanionState extends State<InteractiveCompanion>
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          'Pusing!',
+                          tr.badgeDizzy,
                           style: TextStyle(
                             fontSize: widget.size < 80 ? 9 : 10.5,
                             fontWeight: FontWeight.w700,

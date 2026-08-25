@@ -60,30 +60,17 @@ class _SavedScreenState extends State<SavedScreen> {
 
   String _headingTitle(AppController c) {
     final q = c.query;
-    if (q.scope == 'trash') return 'Sampah';
-    if (q.scope == 'archived') return 'Arsip';
-    if (q.scope == 'today') return 'Disimpan hari ini';
-    if (q.scope == 'inbox') return 'Masuk';
+    final tr = c.tr;
+    if (q.scope == 'trash') return tr.trash;
+    if (q.scope == 'archived') return tr.archive;
+    if (q.scope == 'today') return tr.savedTodayTitle;
+    if (q.scope == 'inbox') return tr.inbox;
     if (q.collectionId != null) {
       return c.collectionNameForId(q.collectionId);
     }
-    if (q.status == 'unread') return 'Belum dibaca';
-    if (q.status == 'favorite') return 'Favorit';
-    return 'Rak temuanmu';
-  }
-
-  String _sortLabel(String sort) {
-    switch (sort) {
-      case 'oldest':
-        return 'Terlama';
-      case 'title_asc':
-        return 'Judul A-Z';
-      case 'domain_asc':
-        return 'Domain A-Z';
-      case 'newest':
-      default:
-        return 'Terbaru';
-    }
+    if (q.status == 'unread') return tr.unreadLabel;
+    if (q.status == 'favorite') return tr.favoritesLabel;
+    return tr.savedTitle;
   }
 
   bool _hasActiveFilters(BookmarkQuery q) {
@@ -93,33 +80,9 @@ class _SavedScreenState extends State<SavedScreen> {
         q.sort != 'newest';
   }
 
-  String _dateBucketLabel(int createdAtMs) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final dt = DateTime.fromMillisecondsSinceEpoch(createdAtMs);
-    final day = DateTime(dt.year, dt.month, dt.day);
-    final diff = today.difference(day).inDays;
-    if (diff == 0) return 'Hari ini';
-    if (diff == 1) return 'Kemarin';
-    const months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-    return '${dt.day} ${months[dt.month - 1]}';
-  }
-
   Future<void> _onCollectionLongPress(CollectionFolder col) async {
     final p = SakuPalette.of(context);
+    final tr = widget.controller.tr;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -139,7 +102,7 @@ class _SavedScreenState extends State<SavedScreen> {
                 const SizedBox(height: 12),
                 ListTile(
                   leading: Icon(Icons.auto_fix_high_rounded, color: p.primary),
-                  title: const Text('Ubah penjaga koleksi'),
+                  title: Text(tr.editGuardian),
                   onTap: () async {
                     final nav = Navigator.of(ctx);
                     nav.pop();
@@ -147,8 +110,8 @@ class _SavedScreenState extends State<SavedScreen> {
                       context,
                       controller: widget.controller,
                       initial: col.guardian,
-                      title: 'Penjaga ${col.name}',
-                      confirmLabel: 'Simpan penjaga',
+                      title: tr.guardianTitle(col.name),
+                      confirmLabel: tr.saveGuardian,
                     );
                     if (updated != null) {
                       widget.controller.saveCompanion(
@@ -162,11 +125,11 @@ class _SavedScreenState extends State<SavedScreen> {
                 ListTile(
                   leading: Icon(Icons.delete_outline_rounded, color: p.danger),
                   title: Text(
-                    'Hapus koleksi',
+                    tr.deleteCollection,
                     style: TextStyle(color: p.danger),
                   ),
-                  subtitle: const Text(
-                    'Bookmark di dalamnya dipindahkan ke Masuk',
+                  subtitle: Text(
+                    tr.deleteCollectionSub,
                   ),
                   onTap: () {
                     Navigator.of(ctx).pop();
@@ -184,6 +147,7 @@ class _SavedScreenState extends State<SavedScreen> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
+    final tr = c.tr;
     final p = SakuPalette.of(context);
     final q = c.query;
     final isTrash = q.scope == 'trash';
@@ -204,7 +168,7 @@ class _SavedScreenState extends State<SavedScreen> {
 
     final grouped = <String, List<Bookmark>>{};
     for (final bm in items) {
-      final bucket = _dateBucketLabel(bm.createdAt);
+      final bucket = tr.dateBucketLabel(bm.createdAt);
       grouped.putIfAbsent(bucket, () => []).add(bm);
     }
 
@@ -212,7 +176,7 @@ class _SavedScreenState extends State<SavedScreen> {
       children: [
         CustomScrollView(
           slivers: [
-            const SliverToBoxAdapter(child: EditorialHeader()),
+            SliverToBoxAdapter(child: EditorialHeader(strings: tr)),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 14, 24, 16),
@@ -233,7 +197,7 @@ class _SavedScreenState extends State<SavedScreen> {
                     Semantics(
                       container: true,
                       button: true,
-                      label: 'Tambah tautan baru',
+                      label: tr.addNewLinkLabel,
                       child: GestureDetector(
                         onTap: c.jumpToHomeForNewLink,
                         child: Container(
@@ -277,8 +241,8 @@ class _SavedScreenState extends State<SavedScreen> {
                                 style: TextStyle(fontSize: 15, color: p.ink),
                                 decoration: InputDecoration(
                                   hintText: isTrash
-                                      ? 'Cari di Sampah...'
-                                      : 'Cari temuanmu...',
+                                      ? tr.searchInTrashHint
+                                      : tr.searchFindsHint,
                                   hintStyle:
                                       TextStyle(fontSize: 15, color: p.muted),
                                   border: InputBorder.none,
@@ -290,7 +254,7 @@ class _SavedScreenState extends State<SavedScreen> {
                               Semantics(
                                 container: true,
                                 button: true,
-                                label: 'Hapus pencarian',
+                                label: tr.clearSearchLabel,
                                 child: GestureDetector(
                                   onTap: () {
                                     _searchCtrl.clear();
@@ -308,7 +272,7 @@ class _SavedScreenState extends State<SavedScreen> {
                     Semantics(
                       container: true,
                       button: true,
-                      label: 'Filter dan urutan',
+                      label: tr.filterAndSortLabel,
                       child: GestureDetector(
                         onTap: () => showFilterSortSheet(context, controller: c),
                         child: Stack(
@@ -360,11 +324,11 @@ class _SavedScreenState extends State<SavedScreen> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        for (final chip in const [
-                          ('all', 'Semua'),
-                          ('unread', 'Belum dibaca'),
-                          ('read', 'Dibaca'),
-                          ('favorite', 'Favorit'),
+                        for (final chip in [
+                          ('all', tr.all),
+                          ('unread', tr.unreadLabel),
+                          ('read', tr.readLabel),
+                          ('favorite', tr.favoritesLabel),
                         ])
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
@@ -428,7 +392,7 @@ class _SavedScreenState extends State<SavedScreen> {
                                   size: 20, color: p.ink),
                               const SizedBox(width: 4),
                               Text(
-                                'Kembali ke temuan',
+                                tr.backToFinds,
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -440,7 +404,7 @@ class _SavedScreenState extends State<SavedScreen> {
                         ),
                         const SizedBox(height: 14),
                         Text(
-                          'Dapat dipulihkan selama 30 hari. Salinan kedaluwarsa dibersihkan otomatis oleh mesin penyimpanan lokal.',
+                          tr.trashRetentionNote,
                           style: TextStyle(
                               fontSize: 13.5, color: p.muted, height: 1.4),
                         ),
@@ -453,7 +417,7 @@ class _SavedScreenState extends State<SavedScreen> {
                                     controller: c,
                                   ),
                           child: Text(
-                            'Kosongkan Sampah',
+                            tr.emptyTrash,
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -491,7 +455,7 @@ class _SavedScreenState extends State<SavedScreen> {
                                   size: 20, color: p.ink),
                               const SizedBox(width: 4),
                               Text(
-                                'Kembali ke temuan',
+                                tr.backToFinds,
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -503,7 +467,7 @@ class _SavedScreenState extends State<SavedScreen> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'Temuan yang kamu arsipkan tetap tersimpan aman di sini.',
+                          tr.archiveNote,
                           style: TextStyle(fontSize: 13.5, color: p.muted),
                         ),
                       ],
@@ -516,7 +480,7 @@ class _SavedScreenState extends State<SavedScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 6),
                   child: Text(
-                    'KOLEKSI',
+                    tr.headerCollectionsLabel,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -534,7 +498,7 @@ class _SavedScreenState extends State<SavedScreen> {
                     padding: const EdgeInsets.fromLTRB(22, 26, 22, 8),
                     children: [
                       _CollectionShelfCard(
-                        title: 'Semua',
+                        title: tr.all,
                         count: c.stats.totalSaved,
                         companion: c.companion.current,
                         interactiveController: c,
@@ -546,7 +510,7 @@ class _SavedScreenState extends State<SavedScreen> {
                       ),
                       const SizedBox(width: 12),
                       _CollectionShelfCard(
-                        title: 'Masuk',
+                        title: tr.inbox,
                         count: c.stats.inboxCount,
                         companion: c.companion.inboxGuardian,
                         selected: q.scope == 'inbox',
@@ -590,7 +554,7 @@ class _SavedScreenState extends State<SavedScreen> {
                                   size: 26, color: p.primary),
                               const SizedBox(height: 6),
                               Text(
-                                'Baru',
+                                tr.newShort,
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
@@ -666,8 +630,8 @@ class _SavedScreenState extends State<SavedScreen> {
                         children: [
                           Text(
                             q.search.isNotEmpty || _hasActiveFilters(q)
-                                ? '${items.length} link ditemukan'
-                                : '${items.length} link',
+                                ? tr.linksFoundCount(items.length)
+                                : tr.linksCount(items.length),
                             maxLines: 1,
                             style: TextStyle(fontSize: 13.5, color: p.muted),
                           ),
@@ -679,7 +643,7 @@ class _SavedScreenState extends State<SavedScreen> {
                                 GestureDetector(
                                   onTap: c.toggleSelectionMode,
                                   child: Text(
-                                    c.isSelecting ? 'Batal' : 'Pilih',
+                                    c.isSelecting ? tr.cancel : tr.selectMode,
                                     style: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w700,
@@ -700,7 +664,7 @@ class _SavedScreenState extends State<SavedScreen> {
                                           size: 17, color: p.muted),
                                       const SizedBox(width: 4),
                                       Text(
-                                        'Sampah · ${c.stats.trashCount}',
+                                        tr.trashCountLabel(c.stats.trashCount),
                                         style: TextStyle(
                                             fontSize: 13.5, color: p.muted),
                                       ),
@@ -716,7 +680,7 @@ class _SavedScreenState extends State<SavedScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      _sortLabel(q.sort),
+                                      tr.sortLabel(q.sort),
                                       style: TextStyle(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w500,
@@ -751,17 +715,13 @@ class _SavedScreenState extends State<SavedScreen> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        isTrash
-                            ? 'Sampah masih bersih.'
-                            : 'Belum ada temuan di sini.',
+                        isTrash ? tr.emptyTrashTitle : tr.emptyFindsTitle,
                         textAlign: TextAlign.center,
                         style: SakuTheme.serif(context, size: 22),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        isTrash
-                            ? 'Link yang kamu hapus akan muncul di sini selama 30 hari.'
-                            : 'Tempel tautan di Home untuk menyimpannya ke rak temuanmu.',
+                        isTrash ? tr.emptyTrashSub : tr.emptyFindsSub,
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 13.5, color: p.muted),
                       ),
@@ -805,6 +765,7 @@ class _SavedScreenState extends State<SavedScreen> {
                               bookmark: bm,
                               collectionName:
                                   c.collectionNameForId(bm.collectionId),
+                              strings: tr,
                               isSelecting: c.isSelecting,
                               isSelected: c.selectedIds.contains(bm.id),
                               onTap: () {
@@ -868,7 +829,7 @@ class _SavedScreenState extends State<SavedScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              '${c.selectedIds.length} dipilih',
+                              tr.selectedCount(c.selectedIds.length),
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -882,7 +843,7 @@ class _SavedScreenState extends State<SavedScreen> {
                                 GestureDetector(
                                   onTap: c.clearSelection,
                                   child: Text(
-                                    'Batal pilih semua',
+                                    tr.clearSelection,
                                     style: TextStyle(
                                       fontSize: 13.5,
                                       color: p.muted,
@@ -893,7 +854,7 @@ class _SavedScreenState extends State<SavedScreen> {
                                 GestureDetector(
                                   onTap: c.toggleSelectionMode,
                                   child: Text(
-                                    'Selesai',
+                                    tr.done,
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
@@ -915,7 +876,7 @@ class _SavedScreenState extends State<SavedScreen> {
                         Expanded(
                           child: _BatchBtn(
                             icon: Icons.folder_outlined,
-                            label: 'Pindahkan',
+                            label: tr.batchMove,
                             onTap: c.selectedIds.isEmpty
                                 ? null
                                 : () async {
@@ -937,7 +898,9 @@ class _SavedScreenState extends State<SavedScreen> {
                         Expanded(
                           child: _BatchBtn(
                             icon: Icons.inventory_2_outlined,
-                            label: isArchive ? 'Keluarkan' : 'Arsipkan',
+                            label: isArchive
+                                ? tr.batchUnarchive
+                                : tr.batchArchive,
                             onTap: c.selectedIds.isEmpty
                                 ? null
                                 : () => c.runBatchAction(
@@ -949,7 +912,7 @@ class _SavedScreenState extends State<SavedScreen> {
                         Expanded(
                           child: _BatchBtn(
                             icon: Icons.delete_outline_rounded,
-                            label: 'Sampah',
+                            label: tr.trash,
                             danger: true,
                             onTap: c.selectedIds.isEmpty
                                 ? null
@@ -960,7 +923,7 @@ class _SavedScreenState extends State<SavedScreen> {
                         Expanded(
                           child: _BatchBtn(
                             icon: Icons.restore_from_trash_rounded,
-                            label: 'Pulihkan',
+                            label: tr.batchRestore,
                             onTap: c.selectedIds.isEmpty
                                 ? null
                                 : () => c.runBatchAction('restore'),
@@ -970,7 +933,7 @@ class _SavedScreenState extends State<SavedScreen> {
                         Expanded(
                           child: _BatchBtn(
                             icon: Icons.delete_forever_rounded,
-                            label: 'Hapus',
+                            label: tr.batchDelete,
                             danger: true,
                             onTap: c.selectedIds.isEmpty
                                 ? null

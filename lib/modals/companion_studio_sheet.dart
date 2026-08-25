@@ -1,4 +1,5 @@
 ﻿import 'package:material_ui/material_ui.dart';
+import 'package:sakulink/l10n/app_strings.dart';
 import 'package:sakulink/models/app_models.dart';
 import 'package:sakulink/state/app_controller.dart';
 import 'package:sakulink/theme/app_theme.dart';
@@ -52,46 +53,46 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
   bool _customMode = false;
   int _partTab = 0;
 
-  static const _shapes = [
-    ('kantong', 'Kantong'),
-    ('kendi', 'Kendi'),
-    ('jamur', 'Jamur'),
-    ('kapsul', 'Kapsul'),
-    ('lentera', 'Lentera'),
-    ('kaktus', 'Kaktus'),
+  static const _shapeIds = [
+    'kantong',
+    'kendi',
+    'jamur',
+    'kapsul',
+    'lentera',
+    'kaktus',
   ];
 
-  static const _eyes = [
-    ('kancing', 'Kancing'),
-    ('berbinar', 'Berbinar'),
-    ('mengantuk', 'Mengantuk'),
-    ('ceria', 'Ceria'),
-    ('bintang', 'Bintang'),
+  static const _eyeIds = [
+    'kancing',
+    'berbinar',
+    'mengantuk',
+    'ceria',
+    'bintang',
   ];
 
-  static const _accessories = [
-    ('tunas', 'Tunas'),
-    ('bunga', 'Bunga'),
-    ('baret', 'Baret'),
-    ('mahkota', 'Mahkota'),
-    ('embun', 'Embun'),
-    ('kacamata', 'Kacamata'),
+  static const _accessoryIds = [
+    'tunas',
+    'bunga',
+    'baret',
+    'mahkota',
+    'embun',
+    'kacamata',
   ];
 
   static const _colors = [
-    ('sage', 'Sage', Color(0xFF7B947E)),
-    ('terakota', 'Terakota', Color(0xFFCC6B49)),
-    ('kuning', 'Kunyit', Color(0xFFD9A44E)),
-    ('lumut', 'Lumut', Color(0xFF6B8053)),
-    ('lembayung', 'Rosela', Color(0xFFA66F6F)),
-    ('pasir', 'Pasir', Color(0xFFC5A98A)),
+    ('sage', Color(0xFF7B947E)),
+    ('terakota', Color(0xFFCC6B49)),
+    ('kuning', Color(0xFFD9A44E)),
+    ('lumut', Color(0xFF6B8053)),
+    ('lembayung', Color(0xFFA66F6F)),
+    ('pasir', Color(0xFFC5A98A)),
   ];
 
-  static const _textures = [
-    ('halus', 'Halus'),
-    ('tanah_liat', 'Tanah Liat'),
-    ('kanvas', 'Kanvas'),
-    ('terrazzo', 'Terrazzo'),
+  static const _textureIds = [
+    'halus',
+    'tanah_liat',
+    'kanvas',
+    'terrazzo',
   ];
 
   @override
@@ -120,18 +121,14 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
 
   void _randomize() {
     final seed = DateTime.now().microsecondsSinceEpoch;
-    final shapes = _shapes.map((e) => e.$1).toList();
-    final eyes = _eyes.map((e) => e.$1).toList();
-    final acc = _accessories.map((e) => e.$1).toList();
     final cols = _colors.map((e) => e.$1).toList();
-    final tex = _textures.map((e) => e.$1).toList();
     _pushDraft(
       _draft.copyWith(
-        bodyShape: shapes[seed % shapes.length],
-        eyeStyle: eyes[(seed ~/ 7) % eyes.length],
-        accessory: acc[(seed ~/ 13) % acc.length],
+        bodyShape: _shapeIds[seed % _shapeIds.length],
+        eyeStyle: _eyeIds[(seed ~/ 7) % _eyeIds.length],
+        accessory: _accessoryIds[(seed ~/ 13) % _accessoryIds.length],
         colorId: cols[(seed ~/ 19) % cols.length],
-        textureId: tex[(seed ~/ 23) % tex.length],
+        textureId: _textureIds[(seed ~/ 23) % _textureIds.length],
       ),
     );
   }
@@ -147,6 +144,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
   @override
   Widget build(BuildContext context) {
     final p = SakuPalette.of(context);
+    final tr = widget.controller.tr;
     final presets = widget.controller.getCompanionPresets();
     final media = MediaQuery.of(context);
     final bottomInset = media.viewInsets.bottom;
@@ -184,7 +182,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                     if (widget.showBackArrow) ...[
                       _CircleIconBtn(
                         icon: Icons.chevron_left_rounded,
-                        semanticLabel: 'Kembali',
+                        semanticLabel: tr.back,
                         onTap: () => Navigator.of(context).pop(),
                       ),
                       const SizedBox(width: 12),
@@ -197,7 +195,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                     ),
                     _CircleIconBtn(
                       icon: Icons.close_rounded,
-                      semanticLabel: 'Tutup',
+                      semanticLabel: tr.close,
                       onTap: () => Navigator.of(context).pop(),
                     ),
                   ],
@@ -264,7 +262,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                                                     size: 16,
                                                     color: p.primary),
                                                 label: Text(
-                                                  'Acak',
+                                                  tr.randomize,
                                                   style: TextStyle(
                                                       fontSize: 13,
                                                       color: p.ink),
@@ -286,7 +284,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                                                       : p.sage,
                                                 ),
                                                 label: Text(
-                                                  'Urungkan',
+                                                  tr.undo,
                                                   style: TextStyle(
                                                     fontSize: 13,
                                                     color: _localUndo.isEmpty
@@ -331,7 +329,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                                           icon: Icon(Icons.shuffle_rounded,
                                               size: 18, color: p.primary),
                                           label: Text(
-                                            'Acak',
+                                            tr.randomize,
                                             style: TextStyle(color: p.ink),
                                           ),
                                         ),
@@ -348,7 +346,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                                                 : p.sage,
                                           ),
                                           label: Text(
-                                            'Urungkan',
+                                            tr.undo,
                                             style: TextStyle(
                                               color: _localUndo.isEmpty
                                                   ? p.muted
@@ -373,14 +371,14 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                         children: [
                           Expanded(
                             child: _ModePill(
-                              label: 'Pilih teman',
+                              label: tr.chooseBuddyTab,
                               selected: !_customMode,
                               onTap: () => setState(() => _customMode = false),
                             ),
                           ),
                           Expanded(
                             child: _ModePill(
-                              label: 'Racik sendiri',
+                              label: tr.customizeBuddyTab,
                               selected: _customMode,
                               onTap: () => setState(() => _customMode = true),
                             ),
@@ -391,7 +389,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                     const SizedBox(height: 14),
                     if (!_customMode) ...[
                       Text(
-                        'Pilih teman untuk Home atau penjaga koleksi. Tampilannya bisa kamu racik ulang kapan saja.',
+                        tr.chooseBuddyHint,
                         style: TextStyle(fontSize: 13.5, color: p.muted),
                       ),
                       const SizedBox(height: 12),
@@ -450,7 +448,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                       ),
                     ] else ...[
                       Text(
-                        'Nama karakter',
+                        tr.buddyNameLabel,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -487,12 +485,12 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          for (final entry in const [
-                            (0, 'Badan'),
-                            (1, 'Mata'),
-                            (2, 'Aksesori'),
-                            (3, 'Warna'),
-                            (4, 'Tekstur'),
+                          for (final entry in [
+                            (0, tr.partBody),
+                            (1, tr.partEyes),
+                            (2, tr.partAccessory),
+                            (3, tr.partColor),
+                            (4, tr.partTexture),
                           ])
                             ChoiceChip(
                               label: Text(entry.$2),
@@ -516,7 +514,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      _buildPartOptions(p),
+                      _buildPartOptions(p, tr),
                     ],
                   ],
                 ),
@@ -540,14 +538,14 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                         borderRadius: BorderRadius.circular(22),
                       ),
                     ),
-                    child: Text('Batal', style: TextStyle(color: p.ink)),
+                    child: Text(tr.cancel, style: TextStyle(color: p.ink)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () {
                         final cleanName = _nameCtrl.text.trim().isEmpty
-                            ? 'Teman Saku'
+                            ? tr.defaultBuddyName
                             : _nameCtrl.text.trim();
                         Navigator.of(context)
                             .pop(_draft.copyWith(name: cleanName));
@@ -580,7 +578,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
     );
   }
 
-  Widget _buildPartOptions(SakuPalette p) {
+  Widget _buildPartOptions(SakuPalette p, AppStrings tr) {
     if (_partTab == 3) {
       return GridView.builder(
         shrinkWrap: true,
@@ -613,13 +611,13 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: item.$3,
+                      color: item.$2,
                       shape: BoxShape.circle,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    item.$2,
+                    tr.colorLabel(item.$1),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -634,38 +632,43 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
       );
     }
 
-    late final List<(String, String)> list;
+    late final List<String> ids;
     late final String currentValue;
     late final CompanionConfig Function(String id) updater;
+    late final String Function(String id) labelOf;
 
     switch (_partTab) {
       case 1:
-        list = _eyes;
+        ids = _eyeIds;
         currentValue = _draft.eyeStyle;
         updater = (id) => _draft.copyWith(eyeStyle: id);
+        labelOf = tr.eyeLabel;
         break;
       case 2:
-        list = _accessories;
+        ids = _accessoryIds;
         currentValue = _draft.accessory;
         updater = (id) => _draft.copyWith(accessory: id);
+        labelOf = tr.accessoryLabel;
         break;
       case 4:
-        list = _textures;
+        ids = _textureIds;
         currentValue = _draft.textureId;
         updater = (id) => _draft.copyWith(textureId: id);
+        labelOf = tr.textureLabel;
         break;
       case 0:
       default:
-        list = _shapes;
+        ids = _shapeIds;
         currentValue = _draft.bodyShape;
         updater = (id) => _draft.copyWith(bodyShape: id);
+        labelOf = tr.shapeLabel;
         break;
     }
 
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: list.length,
+      itemCount: ids.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         crossAxisSpacing: 10,
@@ -673,9 +676,9 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
         childAspectRatio: 0.9,
       ),
       itemBuilder: (ctx, i) {
-        final item = list[i];
-        final selected = currentValue == item.$1;
-        final preview = updater(item.$1);
+        final id = ids[i];
+        final selected = currentValue == id;
+        final preview = updater(id);
         return GestureDetector(
           onTap: () => _pushDraft(preview),
           child: Container(
@@ -698,7 +701,7 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  item.$2,
+                  labelOf(id),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

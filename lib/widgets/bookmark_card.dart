@@ -1,12 +1,14 @@
 ﻿import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:sakulink/l10n/app_strings.dart';
 import 'package:sakulink/models/app_models.dart';
 import 'package:sakulink/theme/app_theme.dart';
 
 class BookmarkCard extends StatelessWidget {
   final Bookmark bookmark;
   final String collectionName;
+  final AppStrings strings;
   final bool isSelecting;
   final bool isSelected;
   final VoidCallback onTap;
@@ -18,6 +20,7 @@ class BookmarkCard extends StatelessWidget {
     super.key,
     required this.bookmark,
     required this.collectionName,
+    this.strings = const AppStrings('id'),
     required this.isSelecting,
     required this.isSelected,
     required this.onTap,
@@ -25,25 +28,6 @@ class BookmarkCard extends StatelessWidget {
     required this.onToggleFavorite,
     required this.onOpenMenu,
   });
-
-  String _shortDate(int epochMs) {
-    final dt = DateTime.fromMillisecondsSinceEpoch(epochMs);
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agu',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
-    ];
-    return '${dt.day} ${months[dt.month - 1]}';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -196,7 +180,7 @@ class BookmarkCard extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        '${_shortDate(bookmark.createdAt)} · ${bookmark.isRead ? 'Dibaca' : 'Belum dibaca'}',
+                        '${strings.shortDate(bookmark.createdAt)} · ${bookmark.isRead ? strings.readLabel : strings.unreadLabel}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 12, color: p.muted),
@@ -207,8 +191,8 @@ class BookmarkCard extends StatelessWidget {
                         container: true,
                         button: true,
                         label: bookmark.isFavorite
-                            ? 'Hapus dari favorit'
-                            : 'Tandai favorit',
+                            ? strings.removeFavoriteLabel
+                            : strings.markFavoriteLabel,
                         child: GestureDetector(
                           onTap: onToggleFavorite,
                           child: Padding(
@@ -227,7 +211,7 @@ class BookmarkCard extends StatelessWidget {
                       Semantics(
                         container: true,
                         button: true,
-                        label: 'Menu aksi temuan',
+                        label: strings.bookmarkMenuLabel,
                         child: GestureDetector(
                           onTap: onOpenMenu,
                           child: Padding(
