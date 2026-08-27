@@ -1,0 +1,4 @@
+-keep class com.fathir.sakulink.** { *; }
+-keep class com.github.dart_lang.jni.** { *; }
+-keepclassmembers class com.github.dart_lang.jni.** { *; }
+-dontwarn com.google.errorprone.annotations.**
