@@ -958,4 +958,22 @@ mod tests {
         assert_eq!(restored.room_scene, "pantai");
         assert_eq!(restored.language, "en");
     }
+
+    #[test]
+    fn test_utf8_scheme_slicing_does_not_panic() {
+        let (u1, d1) = metadata::normalize_url("abcdefü.com").unwrap();
+        assert_eq!(u1, "https://abcdefü.com");
+        assert_eq!(d1, "abcdefü.com");
+
+        let (u2, d2) = metadata::normalize_url("abcdefgü.com").unwrap();
+        assert_eq!(u2, "https://abcdefgü.com");
+        assert_eq!(d2, "abcdefgü.com");
+
+        assert_eq!(metadata::canonical_url_key("abcdefü.com/"), "abcdefü.com");
+        assert_eq!(metadata::canonical_url_key("abcdefgü.com/"), "abcdefgü.com");
+
+        let html = r#"<meta property="og:image" content="images/ü.png">"#;
+        let meta = metadata::extract_html_metadata(html, "https://example.com");
+        assert_eq!(meta.image_url, "https://example.com/images/ü.png");
+    }
 }

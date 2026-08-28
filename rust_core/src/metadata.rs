@@ -1,9 +1,10 @@
 ﻿use crate::models::LinkMetadata;
 
 fn strip_http_scheme_ci(input: &str) -> Option<(&'static str, &str)> {
-    if input.len() >= 8 && input[..8].eq_ignore_ascii_case("https://") {
+    let bytes = input.as_bytes();
+    if bytes.len() >= 8 && bytes[..8].eq_ignore_ascii_case(b"https://") {
         Some(("https://", &input[8..]))
-    } else if input.len() >= 7 && input[..7].eq_ignore_ascii_case("http://") {
+    } else if bytes.len() >= 7 && bytes[..7].eq_ignore_ascii_case(b"http://") {
         Some(("http://", &input[7..]))
     } else {
         None
