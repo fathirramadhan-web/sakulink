@@ -976,4 +976,17 @@ mod tests {
         let meta = metadata::extract_html_metadata(html, "https://example.com");
         assert_eq!(meta.image_url, "https://example.com/images/ü.png");
     }
+
+    #[test]
+    fn test_extract_html_metadata_unicode_case_expansion() {
+        let html_tail = r#"<head><title>İ</title><meta name="description" content="Hi">"#;
+        let m1 = metadata::extract_html_metadata(html_tail, "https://example.com");
+        assert_eq!(m1.title, "İ");
+        assert_eq!(m1.description, "Hi");
+
+        let html_mid = "<head><title>İstanbul</title><meta property=\"og:title\" content=\"Café — ﬁnal ẞ\"><meta name=\"description\" content=\"ü\"></head>";
+        let m2 = metadata::extract_html_metadata(html_mid, "https://example.com");
+        assert_eq!(m2.title, "Café — ﬁnal ẞ");
+        assert_eq!(m2.description, "ü");
+    }
 }

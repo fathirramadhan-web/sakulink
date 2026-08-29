@@ -192,7 +192,7 @@ pub fn decode_html_entities(input: &str) -> String {
 
 pub fn extract_html_metadata(html: &str, url: &str) -> LinkMetadata {
     let (normalized, domain) = normalize_url(url).unwrap_or_else(|_| (url.to_string(), String::new()));
-    let lower = html.to_lowercase();
+    let lower = html.to_ascii_lowercase();
 
     let og_title = find_meta_content(html, &lower, &["og:title", "twitter:title"]);
     let page_title = find_tag_text(html, &lower, "title");
