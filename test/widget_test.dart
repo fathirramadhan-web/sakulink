@@ -1391,4 +1391,46 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Moving or editing a bookmark back to Inbox clears collectionId',
+      (tester) async {
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_bm_inbox_');
+    try {
+      final bridge = RustBridge();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        previewService: _SlowPreviewService(bridge),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      final col = ctrl.createCollection(name: 'Desain')!;
+      ctrl.setActiveDestination(col.id);
+      await ctrl.saveLink('https://move-inbox.example.com');
+      await tester.pump(const Duration(seconds: 4));
+      expect(ctrl.bookmarks.single.collectionId, col.id);
+
+      ctrl.moveBookmarkToCollection(ctrl.bookmarks.single.id, null);
+      await tester.pump(const Duration(seconds: 4));
+      expect(ctrl.bookmarks.single.collectionId, isNull);
+
+      ctrl.moveBookmarkToCollection(ctrl.bookmarks.single.id, col.id);
+      await tester.pump(const Duration(seconds: 4));
+      expect(ctrl.bookmarks.single.collectionId, col.id);
+
+      ctrl.updateBookmarkDetails(
+        ctrl.bookmarks.single.id,
+        title: 'Updated Title',
+        note: 'Note',
+        collectionId: null,
+      );
+      await tester.pump(const Duration(seconds: 4));
+      expect(ctrl.bookmarks.single.collectionId, isNull);
+
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

@@ -61,11 +61,20 @@ struct AddBookmarkRequest {
     note: Option<String>,
 }
 
+fn deserialize_double_option<'de, D, T>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+where
+    T: Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    Deserialize::deserialize(deserializer).map(Some)
+}
+
 #[derive(Deserialize)]
 struct UpdateBookmarkRequest {
     id: String,
     title: Option<String>,
     note: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_double_option")]
     collection_id: Option<Option<String>>,
     is_favorite: Option<bool>,
     is_read: Option<bool>,
@@ -988,5 +997,19 @@ mod tests {
         let m2 = metadata::extract_html_metadata(html_mid, "https://example.com");
         assert_eq!(m2.title, "Café — ﬁnal ẞ");
         assert_eq!(m2.description, "ü");
+    }
+
+    #[test]
+    fn test_update_bookmark_collection_id_null_moves_back_to_inbox() {
+        let req_omitted: UpdateBookmarkRequest = serde_json::from_str(r#"{"id":"b1"}"#).unwrap();
+        assert_eq!(req_omitted.collection_id, None);
+
+        let req_null: UpdateBookmarkRequest =
+            serde_json::from_str(r#"{"id":"b1","collection_id":null}"#).unwrap();
+        assert_eq!(req_null.collection_id, Some(None));
+
+        let req_set: UpdateBookmarkRequest =
+            serde_json::from_str(r#"{"id":"b1","collection_id":"col_1"}"#).unwrap();
+        assert_eq!(req_set.collection_id, Some(Some("col_1".to_string())));
     }
 }
