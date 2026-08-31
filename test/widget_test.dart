@@ -1433,4 +1433,58 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Home Save-to destination can switch from collection back to Inbox',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_dest_inbox_');
+    try {
+      final bridge = RustBridge();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        previewService: _SlowPreviewService(bridge),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+      final col = ctrl.createCollection(name: 'Riset UI')!;
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(
+        find.descendant(of: find.byType(HomeScreen), matching: find.text('Masuk')),
+        findsOneWidget,
+      );
+
+      ctrl.setActiveDestination(col.id);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(ctrl.settings.activeDestinationId, col.id);
+      expect(
+        find.descendant(
+          of: find.byType(HomeScreen),
+          matching: find.text('Riset UI'),
+        ),
+        findsOneWidget,
+      );
+
+      ctrl.setActiveDestination(null);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(ctrl.settings.activeDestinationId, isNull);
+      expect(
+        find.descendant(of: find.byType(HomeScreen), matching: find.text('Masuk')),
+        findsOneWidget,
+      );
+
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

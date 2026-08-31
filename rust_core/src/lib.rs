@@ -106,6 +106,7 @@ struct UpdateSettingsRequest {
     theme_mode: Option<String>,
     sound_enabled: Option<bool>,
     haptics_enabled: Option<bool>,
+    #[serde(default, deserialize_with = "deserialize_double_option")]
     active_destination_id: Option<Option<String>>,
     room_scene: Option<String>,
     language: Option<String>,
@@ -1011,5 +1012,19 @@ mod tests {
         let req_set: UpdateBookmarkRequest =
             serde_json::from_str(r#"{"id":"b1","collection_id":"col_1"}"#).unwrap();
         assert_eq!(req_set.collection_id, Some(Some("col_1".to_string())));
+    }
+
+    #[test]
+    fn test_update_settings_active_destination_null_resets_to_inbox() {
+        let req_omitted: UpdateSettingsRequest = serde_json::from_str(r#"{}"#).unwrap();
+        assert_eq!(req_omitted.active_destination_id, None);
+
+        let req_null: UpdateSettingsRequest =
+            serde_json::from_str(r#"{"active_destination_id":null}"#).unwrap();
+        assert_eq!(req_null.active_destination_id, Some(None));
+
+        let req_set: UpdateSettingsRequest =
+            serde_json::from_str(r#"{"active_destination_id":"col_2"}"#).unwrap();
+        assert_eq!(req_set.active_destination_id, Some(Some("col_2".to_string())));
     }
 }
