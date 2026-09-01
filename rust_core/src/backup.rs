@@ -58,7 +58,10 @@ pub fn preview_backup_json(raw: &str) -> BackupPreview {
 }
 
 pub fn capture_legacy_snapshot(db: &AppDatabase, now_ms: i64) -> LegacySnapshot {
-    let raw = serde_json::to_string(db).ok();
+    let mut snapshot_db = db.clone();
+    // Avoid nesting prior legacy raw_json recursively across repeated restores.
+    snapshot_db.legacy = LegacySnapshot::default();
+    let raw = serde_json::to_string(&snapshot_db).ok();
     LegacySnapshot {
         has_snapshot: raw.is_some(),
         captured_at: Some(now_ms),

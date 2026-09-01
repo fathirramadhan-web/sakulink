@@ -1027,4 +1027,25 @@ mod tests {
             serde_json::from_str(r#"{"active_destination_id":"col_2"}"#).unwrap();
         assert_eq!(req_set.active_destination_id, Some(Some("col_2".to_string())));
     }
+
+    #[test]
+    fn test_legacy_snapshot_does_not_nest_recursively() {
+        let mut db = models::AppDatabase::default();
+        storage::create_collection(&mut db, "Arsip Riset", None, None, 1000).unwrap();
+        let raw_backup = backup::export_backup_json(&db, 2000).unwrap();
+
+        let mut prev_len = 0usize;
+        for i in 0..12 {
+            backup::apply_backup_json(&mut db, &raw_backup, "replace", 3000 + i).unwrap();
+            let snap_raw = db.legacy.raw_json.as_ref().unwrap();
+            let parsed: models::AppDatabase = serde_json::from_str(snap_raw).unwrap();
+            assert!(!parsed.legacy.has_snapshot);
+            assert!(parsed.legacy.raw_json.is_none());
+            if i > 0 {
+                assert_eq!(snap_raw.len(), prev_len);
+            }
+            prev_len = snap_raw.len();
+        }
+        assert!(prev_len < 2048);
+    }
 }
