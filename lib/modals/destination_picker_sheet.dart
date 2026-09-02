@@ -30,15 +30,15 @@ class _DestinationPickerSheet extends StatelessWidget {
     final mains =
         controller.collections.where((c) => c.parentId == null).toList();
 
-    return Container(
+    return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.78,
       ),
-      decoration: BoxDecoration(
+      child: Material(
         color: p.bg,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      ),
-      child: SafeArea(
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -168,6 +168,7 @@ class _DestinationPickerSheet extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

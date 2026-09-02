@@ -36,11 +36,10 @@ class _BookmarkActionsSheet extends StatelessWidget {
     final colName = controller.collectionNameForId(bookmark.collectionId);
     final inTrash = bookmark.deletedAt != null;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: p.bg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      ),
+    return Material(
+      color: p.bg,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+      clipBehavior: Clip.antiAlias,
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
