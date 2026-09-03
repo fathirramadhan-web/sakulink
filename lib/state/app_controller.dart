@@ -289,6 +289,26 @@ class AppController extends ChangeNotifier {
     return bridge.queryBookmarks(dir, query).length;
   }
 
+  /// Looks up the latest bookmark state regardless of active Saved filters.
+  Bookmark? bookmarkById(String id, {bool? isArchived}) {
+    final inFiltered = _bookmarks.where((b) => b.id == id).firstOrNull;
+    if (inFiltered != null) return inFiltered;
+    final inRecent = _state.recentBookmarks.where((b) => b.id == id).firstOrNull;
+    if (inRecent != null) return inRecent;
+    final dir = _dataDir;
+    if (dir == null) return null;
+    final primaryScope = isArchived == true ? 'archived' : 'all';
+    final secondaryScope = isArchived == true ? 'all' : 'archived';
+    for (final scope in [primaryScope, secondaryScope, 'trash']) {
+      final hit = bridge
+          .queryBookmarks(dir, BookmarkQuery(scope: scope))
+          .where((b) => b.id == id)
+          .firstOrNull;
+      if (hit != null) return hit;
+    }
+    return null;
+  }
+
   void toggleSelectionMode() {
     _isSelecting = !_isSelecting;
     if (!_isSelecting) {

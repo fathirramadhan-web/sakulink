@@ -1559,4 +1559,66 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets(
+      'Duplicate showcase sheet reflects favorite toggles for archived links and scrolls in landscape',
+      (tester) async {
+    tester.view.physicalSize = const Size(1600, 720);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_dup_sheet_');
+    try {
+      final bridge = RustBridge();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        previewService: _SlowPreviewService(bridge),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+      final saved = await ctrl.saveLink('https://dup-archive.example.com');
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.archiveBookmark(saved!.bookmark, archive: true);
+      expect(ctrl.bookmarks, isEmpty);
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      final linkField = find.descendant(
+        of: find.byType(HomeScreen),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(linkField, 'https://dup-archive.example.com');
+      await tester.pump();
+      await tester.ensureVisible(find.bySemanticsLabel('Kirim tautan'));
+      await tester.tap(find.bySemanticsLabel('Kirim tautan'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Link sudah ada di sakumu'), findsOneWidget);
+
+      await tester.ensureVisible(find.bySemanticsLabel('Tandai favorit'));
+      await tester.tap(find.bySemanticsLabel('Tandai favorit'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.bySemanticsLabel('Hapus dari favorit'), findsOneWidget);
+      expect(
+        ctrl.bookmarkById(saved.bookmark.id, isArchived: true)?.isFavorite,
+        isTrue,
+      );
+
+      await tester.tap(find.bySemanticsLabel('Hapus dari favorit'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.bySemanticsLabel('Tandai favorit'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }
