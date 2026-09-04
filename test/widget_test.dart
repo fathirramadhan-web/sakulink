@@ -41,6 +41,7 @@ class _TestPlatformService extends PlatformService {
 
 class _SlowPreviewService extends LinkPreviewService {
   Completer<LinkMetadata>? pendingFetch;
+  Completer<void>? pendingClear;
 
   _SlowPreviewService(super.bridge);
 
@@ -57,6 +58,15 @@ class _SlowPreviewService extends LinkPreviewService {
         imageUrl: '',
       ),
     );
+  }
+
+  @override
+  Future<void> clearCachedPreviews(String dataDir) async {
+    final c = pendingClear;
+    if (c != null) {
+      await c.future;
+    }
+    await super.clearCachedPreviews(dataDir);
   }
 }
 
@@ -1614,6 +1624,64 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Hapus dari favorit'));
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.bySemanticsLabel('Tandai favorit'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets(
+      'Double-tap or dismissing clear-cache dialog while clearing never pops root route',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_pop_guard_');
+    try {
+      final bridge = RustBridge();
+      final preview = _SlowPreviewService(bridge)
+        ..pendingClear = Completer<void>();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        previewService: preview,
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.tap(find.text('Settings'));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.ensureVisible(find.text('Hapus data cache preview'));
+      await tester.tap(find.text('Hapus data cache preview'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(find.text('Bersihkan cache'), findsOneWidget);
+      await tester.tap(find.text('Bersihkan cache'));
+      await tester.pump();
+      // Rapid second tap & scrim dismissal while clear is still awaiting
+      await tester.tap(find.text('Bersihkan cache'), warnIfMissed: false);
+      await tester.tapAt(const Offset(100, 100));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      preview.pendingClear!.complete();
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
       await tester.pump(const Duration(seconds: 4));
       ctrl.dispose();

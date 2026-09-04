@@ -120,9 +120,12 @@ class _BookmarkActionsSheet extends StatelessWidget {
                 icon: Icons.copy_rounded,
                 label: tr.copyLink,
                 onTap: () async {
+                  final route = ModalRoute.of(context);
                   final nav = Navigator.of(context);
                   await Clipboard.setData(ClipboardData(text: bookmark.url));
-                  nav.pop();
+                  if (context.mounted && (route?.isCurrent ?? false)) {
+                    nav.pop();
+                  }
                   controller.showToast(tr.toastLinkCopied);
                 },
               ),
