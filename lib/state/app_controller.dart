@@ -26,6 +26,7 @@ class AppController extends ChangeNotifier {
 
   String? _dataDir;
   bool _initialized = false;
+  bool _disposed = false;
   bool _isSavingLink = false;
   int _currentTab = 0;
 
@@ -173,9 +174,10 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> init() async {
-    if (_initialized) return;
+    if (_initialized || _disposed) return;
     if (_dataDir == null) {
       final dir = await getApplicationSupportDirectory();
+      if (_disposed) return;
       _dataDir = '${dir.path}/sakulink_data';
     }
     _refreshAll();
@@ -188,7 +190,9 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> checkSharedIntent() async {
+    if (_disposed) return;
     final text = await platform.consumeSharedText();
+    if (_disposed) return;
     if (text != null && text.trim().isNotEmpty) {
       _pendingSharedUrl = text.trim();
       _currentTab = 0;
@@ -332,10 +336,12 @@ class AppController extends ChangeNotifier {
   }
 
   void showToast(String message) {
+    if (_disposed) return;
     _toastTimer?.cancel();
     _toastMessage = message;
     notifyListeners();
     _toastTimer = Timer(const Duration(seconds: 3), () {
+      if (_disposed) return;
       _toastMessage = null;
       notifyListeners();
     });
@@ -408,8 +414,9 @@ class AppController extends ChangeNotifier {
 
   void _scheduleIdleReturn() {
     _moodTimer?.cancel();
+    if (_disposed) return;
     _moodTimer = Timer(const Duration(seconds: 4), () {
-      if (_isDancing) return;
+      if (_disposed || _isDancing) return;
       _mood = CompanionMood.idle;
       _companionMessage = tr.moodIdleReady;
       notifyListeners();
@@ -418,9 +425,9 @@ class AppController extends ChangeNotifier {
 
   void _scheduleSleep() {
     _sleepTimer?.cancel();
-    if (_isDancing) return;
+    if (_disposed || _isDancing) return;
     _sleepTimer = Timer(sleepTimeout, () {
-      if (_isDancing || _isSavingLink) return;
+      if (_disposed || _isDancing || _isSavingLink) return;
       _moodTimer?.cancel();
       _rapidTapCount = 0;
       _mood = CompanionMood.sleeping;
@@ -660,6 +667,7 @@ class AppController extends ChangeNotifier {
 
     try {
       final meta = await previewService.fetchMetadata(normalizedUrl);
+      if (_disposed) return result;
       var cachedPath = '';
       if (meta.imageUrl.isNotEmpty) {
         cachedPath = await previewService.downloadPreviewImage(
@@ -668,25 +676,35 @@ class AppController extends ChangeNotifier {
           meta.imageUrl,
         );
       }
-      bridge.updateBookmark(dir, {
-        'id': result.bookmark.id,
-        'title': meta.title,
-        'description': meta.description,
-        'image_url': meta.imageUrl,
-        'cached_image_path': cachedPath,
-      });
-      _refreshAll();
+      if (_disposed) return result;
+      final latestBeforeMeta = bookmarkById(result.bookmark.id);
+      if (latestBeforeMeta != null) {
+        final payload = <String, dynamic>{
+          'id': result.bookmark.id,
+          'description': meta.description,
+          'image_url': meta.imageUrl,
+          'cached_image_path': cachedPath,
+        };
+        if (latestBeforeMeta.title == result.bookmark.title) {
+          payload['title'] = meta.title;
+        }
+        bridge.updateBookmark(dir, payload);
+        _refreshAll();
+      }
     } catch (_) {
     } finally {
       _isSavingLink = false;
-      _moodTimer = Timer(const Duration(milliseconds: 1800), () {
-        _mood = CompanionMood.happy;
-        _companionMessage = tr.moodSavedHappy;
+      if (!_disposed) {
+        _moodTimer = Timer(const Duration(milliseconds: 1800), () {
+          if (_disposed) return;
+          _mood = CompanionMood.happy;
+          _companionMessage = tr.moodSavedHappy;
+          notifyListeners();
+          _scheduleIdleReturn();
+          _scheduleSleep();
+        });
         notifyListeners();
-        _scheduleIdleReturn();
-        _scheduleSleep();
-      });
-      notifyListeners();
+      }
     }
     return result;
   }
@@ -959,8 +977,9 @@ class AppController extends ChangeNotifier {
 
   Future<void> clearServerPreviewCache() async {
     final dir = _dataDir;
-    if (dir == null) return;
+    if (dir == null || _disposed) return;
     await previewService.clearCachedPreviews(dir);
+    if (_disposed) return;
     _refreshAll();
     showToast(tr.toastCacheCleared);
     notifyListeners();
@@ -993,7 +1012,15 @@ class AppController extends ChangeNotifier {
   }
 
   @override
+  void notifyListeners() {
+    if (!_disposed) {
+      super.notifyListeners();
+    }
+  }
+
+  @override
   void dispose() {
+    _disposed = true;
     _moodTimer?.cancel();
     _sleepTimer?.cancel();
     _danceBeatTimer?.cancel();

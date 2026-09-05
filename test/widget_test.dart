@@ -1689,4 +1689,77 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets(
+      'Slow metadata fetch preserves user-edited title and handles controller dispose safely',
+      (tester) async {
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_dispose_race_');
+    try {
+      final bridge = RustBridge();
+      final preview = _SlowPreviewService(bridge)
+        ..pendingFetch = Completer<LinkMetadata>();
+      final ctrl1 = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        previewService: preview,
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl1.init();
+
+      final saveFuture = ctrl1.saveLink('https://slow-edit.example.com');
+      await tester.pump();
+      final savedId = ctrl1.bookmarks.single.id;
+
+      // User renames title while metadata fetch is still pending
+      ctrl1.updateBookmarkDetails(
+        savedId,
+        title: 'My Custom Title',
+        note: 'Custom Note',
+        collectionId: null,
+      );
+
+      preview.pendingFetch!.complete(
+        const LinkMetadata(
+          url: 'https://slow-edit.example.com',
+          domain: 'slow-edit.example.com',
+          title: 'Remote Page Title',
+          description: 'Remote Description',
+          imageUrl: '',
+        ),
+      );
+      await saveFuture;
+      expect(ctrl1.bookmarks.single.title, 'My Custom Title');
+      expect(ctrl1.bookmarks.single.description, 'Remote Description');
+      await tester.pump(const Duration(seconds: 4));
+      ctrl1.dispose();
+
+      // Now verify disposing mid-fetch does not throw or leak timers
+      final preview2 = _SlowPreviewService(bridge)
+        ..pendingFetch = Completer<LinkMetadata>();
+      final ctrl2 = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        previewService: preview2,
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl2.init();
+      final save2 = ctrl2.saveLink('https://dispose-midflight.example.com');
+      await tester.pump();
+      ctrl2.dispose();
+      preview2.pendingFetch!.complete(
+        const LinkMetadata(
+          url: 'https://dispose-midflight.example.com',
+          domain: 'dispose-midflight.example.com',
+          title: 'Late Title',
+          description: '',
+          imageUrl: '',
+        ),
+      );
+      await save2;
+      await tester.pump(const Duration(seconds: 4));
+      expect(tester.takeException(), isNull);
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }
