@@ -1762,4 +1762,47 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  test('LinkPreviewService times out on stalled HTTP body stream without hanging',
+      () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final openResponses = <HttpResponse>[];
+    final sub = server.listen((req) {
+      req.response.statusCode = 200;
+      req.response.headers.contentType = ContentType.html;
+      req.response.write('<head><title>Partial');
+      req.response.flush();
+      openResponses.add(req.response);
+      // Intentionally leave body open and stalled
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_stalled_http_');
+    try {
+      final bridge = RustBridge();
+      final service = LinkPreviewService(
+        bridge,
+        requestTimeout: const Duration(milliseconds: 200),
+      );
+      final meta = await service.fetchMetadata(
+        'http://127.0.0.1:${server.port}/stall.html',
+      );
+      expect(meta.domain, '127.0.0.1');
+      expect(meta.title, '127.0.0.1');
+
+      final img = await service.downloadPreviewImage(
+        tempDir.path,
+        'bm_stall',
+        'http://127.0.0.1:${server.port}/stall.png',
+      );
+      expect(img, '');
+    } finally {
+      for (final res in openResponses) {
+        try {
+          await res.close();
+        } catch (_) {}
+      }
+      await sub.cancel();
+      await server.close(force: true);
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }
