@@ -76,31 +76,20 @@ class MainActivity : FlutterActivity() {
                     "createBackupFile" -> {
                         val content = call.argument<String>("content") ?: ""
                         val fileName = call.argument<String>("fileName") ?: "sakulink-cadangan.json"
-                        if (pendingResult != null) {
-                            result.error("BUSY", "Permintaan file sedang berjalan", null)
-                            return@setMethodCallHandler
-                        }
-                        pendingBackupContent = content
-                        pendingResult = result
                         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
                             type = "application/json"
                             putExtra(Intent.EXTRA_TITLE, fileName)
                         }
-                        startActivityForResult(intent, reqCreateBackup)
+                        launchDocumentPicker(intent, reqCreateBackup, result, content)
                     }
                     "openBackupFile" -> {
-                        if (pendingResult != null) {
-                            result.error("BUSY", "Permintaan file sedang berjalan", null)
-                            return@setMethodCallHandler
-                        }
-                        pendingResult = result
                         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
                             type = "application/json"
                             putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "*/*"))
                         }
-                        startActivityForResult(intent, reqOpenBackup)
+                        launchDocumentPicker(intent, reqOpenBackup, result, null)
                     }
                     "playCompanionTone" -> {
                         val kind = call.argument<String>("kind") ?: "tap"
@@ -112,6 +101,27 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    private fun launchDocumentPicker(
+        intent: Intent,
+        requestCode: Int,
+        result: MethodChannel.Result,
+        content: String?,
+    ) {
+        if (pendingResult != null) {
+            result.error("BUSY", "Permintaan file sedang berjalan", null)
+            return
+        }
+        pendingBackupContent = content
+        pendingResult = result
+        try {
+            startActivityForResult(intent, requestCode)
+        } catch (e: Exception) {
+            pendingResult = null
+            pendingBackupContent = null
+            result.error("PICKER_UNAVAILABLE", e.message ?: "Document picker unavailable", null)
+        }
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -120,12 +130,18 @@ class MainActivity : FlutterActivity() {
             val content = pendingBackupContent
             pendingResult = null
             pendingBackupContent = null
-            if (resultCode == Activity.RESULT_OK && data?.data != null && content != null) {
+            val uri = data?.data
+            if (resultCode == Activity.RESULT_OK && uri != null && content != null) {
                 try {
-                    contentResolver.openOutputStream(data.data!!)?.use { out ->
-                        out.write(content.toByteArray(Charsets.UTF_8))
+                    val stream = contentResolver.openOutputStream(uri)
+                    if (stream == null) {
+                        res?.error("WRITE_ERR", "Unable to open output stream", null)
+                    } else {
+                        stream.use { out ->
+                            out.write(content.toByteArray(Charsets.UTF_8))
+                        }
+                        res?.success(true)
                     }
-                    res?.success(true)
                 } catch (e: Exception) {
                     res?.error("WRITE_ERR", e.message, null)
                 }
@@ -135,12 +151,18 @@ class MainActivity : FlutterActivity() {
         } else if (requestCode == reqOpenBackup) {
             val res = pendingResult
             pendingResult = null
-            if (resultCode == Activity.RESULT_OK && data?.data != null) {
+            val uri = data?.data
+            if (resultCode == Activity.RESULT_OK && uri != null) {
                 try {
-                    val text = contentResolver.openInputStream(data.data!!)?.use { stream ->
-                        BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).readText()
+                    val stream = contentResolver.openInputStream(uri)
+                    if (stream == null) {
+                        res?.error("READ_ERR", "Unable to open input stream", null)
+                    } else {
+                        val text = stream.use { s ->
+                            BufferedReader(InputStreamReader(s, Charsets.UTF_8)).readText()
+                        }
+                        res?.success(text)
                     }
-                    res?.success(text)
                 } catch (e: Exception) {
                     res?.error("READ_ERR", e.message, null)
                 }
