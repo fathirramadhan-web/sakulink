@@ -189,12 +189,26 @@ class AppController extends ChangeNotifier {
     await checkSharedIntent();
   }
 
+  String _extractSharedTarget(String raw) {
+    final trimmed = raw.trim();
+    final match = RegExp(
+      r'https?://[^\s<>"]+',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
+    if (match == null) return trimmed;
+    var url = match.group(0)!;
+    while (url.isNotEmpty && '.,;:!?'.contains(url[url.length - 1])) {
+      url = url.substring(0, url.length - 1);
+    }
+    return url;
+  }
+
   Future<void> checkSharedIntent() async {
     if (_disposed) return;
     final text = await platform.consumeSharedText();
     if (_disposed) return;
     if (text != null && text.trim().isNotEmpty) {
-      _pendingSharedUrl = text.trim();
+      _pendingSharedUrl = _extractSharedTarget(text);
       _currentTab = 0;
       notifyListeners();
     }

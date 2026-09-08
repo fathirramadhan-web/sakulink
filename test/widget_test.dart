@@ -1805,4 +1805,62 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets(
+      'Share intent extracts URL from caption text and dismisses pushed PrivacyScreen before saving',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_share_caption_');
+    try {
+      final bridge = RustBridge();
+      final platform = _TestPlatformService();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: platform,
+        previewService: _SlowPreviewService(bridge),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      // Navigate into PrivacyScreen so _MainShell / HomeScreen is occluded
+      await tester.tap(find.text('Settings'));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.ensureVisible(find.text('Kebijakan privasi'));
+      await tester.tap(find.text('Kebijakan privasi'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Kebijakan Privasi SakuLink'), findsOneWidget);
+
+      // Simulate sharing multi-line caption + URL from another app
+      platform.nextSharedText =
+          'Artikel bagus nih!\nhttps://shared-caption.example.com/post?id=42.';
+      await ctrl.checkSharedIntent();
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(find.text('Kebijakan Privasi SakuLink'), findsNothing);
+      expect(ctrl.currentTab, 0);
+      expect(
+        ctrl.bookmarks.any(
+          (b) => b.url == 'https://shared-caption.example.com/post?id=42',
+        ),
+        isTrue,
+      );
+
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

@@ -65,6 +65,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _consumeRequests() {
+    final route = ModalRoute.of(context);
+    final isTopRoute = route == null || route.isCurrent;
+    if (!isTopRoute && widget.controller.pendingSharedUrl != null) {
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      _scheduleConsumeRequests();
+      return;
+    }
+    if (!isTopRoute) return;
     if (!widget.controller.isSavingLink) {
       final shared = widget.controller.takePendingSharedUrl();
       if (shared != null && shared.isNotEmpty) {
@@ -113,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
     if (res == null || !mounted) return;
-    if (res.duplicate) {
+    if (res.duplicate && (ModalRoute.of(context)?.isCurrent ?? true)) {
       await showDuplicateShowcaseSheet(
         context,
         controller: widget.controller,
