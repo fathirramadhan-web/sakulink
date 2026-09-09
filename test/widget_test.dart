@@ -1863,4 +1863,56 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Long-pressing subfolder chip allows editing guardian and deleting subfolder',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_sub_actions_');
+    try {
+      final bridge = RustBridge();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        previewService: _SlowPreviewService(bridge),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+      final parent = ctrl.createCollection(name: 'Desain')!;
+      final sub = ctrl.createCollection(name: 'Tipografi', parentId: parent.id)!;
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.tap(find.text('Saved'));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(find.text('Desain').first);
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(find.text('Tipografi (0)'), findsOneWidget);
+      await tester.longPress(find.text('Tipografi (0)'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Ubah penjaga koleksi'), findsOneWidget);
+      expect(find.text('Hapus koleksi'), findsOneWidget);
+
+      await tester.tap(find.text('Hapus koleksi'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(ctrl.collections.any((c) => c.id == sub.id), isFalse);
+      expect(ctrl.collections.any((c) => c.id == parent.id), isTrue);
+
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

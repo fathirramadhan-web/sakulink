@@ -580,30 +580,33 @@ class _SavedScreenState extends State<SavedScreen> {
                           Builder(
                             builder: (_) {
                               final isSubSelected = q.collectionId == sub.id;
-                              return ActionChip(
-                                avatar: CompanionWidget(
-                                  config: sub.guardian,
-                                  size: 20,
-                                  showPocketShadow: false,
-                                ),
-                                label: Text(
-                                  '${sub.name} (${sub.itemCount})',
-                                  style: TextStyle(
-                                    fontWeight: isSubSelected
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: isSubSelected ? p.primary : p.ink,
+                              return GestureDetector(
+                                onLongPress: () => _onCollectionLongPress(sub),
+                                child: ActionChip(
+                                  avatar: CompanionWidget(
+                                    config: sub.guardian,
+                                    size: 20,
+                                    showPocketShadow: false,
                                   ),
-                                ),
-                                backgroundColor:
-                                    isSubSelected ? p.primarySoft : p.sageSoft,
-                                side: BorderSide(
-                                  color: isSubSelected ? p.primary : p.border,
-                                ),
-                                onPressed: () => c.updateQuery(
-                                  scope: 'all',
-                                  collectionId: () =>
-                                      isSubSelected ? activeParentId : sub.id,
+                                  label: Text(
+                                    '${sub.name} (${sub.itemCount})',
+                                    style: TextStyle(
+                                      fontWeight: isSubSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: isSubSelected ? p.primary : p.ink,
+                                    ),
+                                  ),
+                                  backgroundColor:
+                                      isSubSelected ? p.primarySoft : p.sageSoft,
+                                  side: BorderSide(
+                                    color: isSubSelected ? p.primary : p.border,
+                                  ),
+                                  onPressed: () => c.updateQuery(
+                                    scope: 'all',
+                                    collectionId: () =>
+                                        isSubSelected ? activeParentId : sub.id,
+                                  ),
                                 ),
                               );
                             },
