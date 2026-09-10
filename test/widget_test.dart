@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakulink/l10n/app_strings.dart';
 import 'package:sakulink/main.dart';
 import 'package:sakulink/modals/bookmark_actions_sheet.dart';
 import 'package:sakulink/modals/filter_sort_sheet.dart';
@@ -1908,6 +1909,87 @@ void main() {
 
       expect(ctrl.collections.any((c) => c.id == sub.id), isFalse);
       expect(ctrl.collections.any((c) => c.id == parent.id), isTrue);
+
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets(
+      'SavedScreen keeps alphabetical sort order across dates and formats prior years',
+      (tester) async {
+    const idStrings = AppStrings('id');
+    const enStrings = AppStrings('en');
+    final nowRef = DateTime(2026, 3, 10, 12, 0);
+    final priorYearMs = DateTime(2025, 1, 15, 10, 0).millisecondsSinceEpoch;
+    expect(idStrings.dateBucketLabel(priorYearMs, now: nowRef), '15 Januari 2025');
+    expect(enStrings.dateBucketLabel(priorYearMs, now: nowRef), 'January 15, 2025');
+    // Yesterday even when elapsed wall-clock difference is 23 hours
+    final nowEarly = DateTime(2026, 3, 10, 22, 0);
+    final yestLateMs = DateTime(2026, 3, 9, 23, 0).millisecondsSinceEpoch;
+    expect(nowEarly.difference(DateTime(2026, 3, 9, 23, 0)).inDays, 0);
+    expect(idStrings.dateBucketLabel(yestLateMs, now: nowEarly), 'Kemarin');
+    expect(enStrings.dateBucketLabel(yestLateMs, now: nowEarly), 'Yesterday');
+
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_sort_dates_');
+    try {
+      final bridge = RustBridge();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        previewService: _SlowPreviewService(bridge),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      final bToday = (await ctrl.saveLink('https://banana.example.com'))!.bookmark;
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.updateBookmarkDetails(
+        bToday.id,
+        title: 'Banana',
+        note: '',
+        collectionId: null,
+      );
+
+      // Inject an older-day bookmark "Apple" directly via backup restore or JSON
+      final dbFile = File('${tempDir.path}/sakulink_db.json');
+      final rawDb = dbFile.readAsStringSync();
+      final yesterdayMs =
+          DateTime.now().subtract(const Duration(days: 1)).millisecondsSinceEpoch;
+      final injected = rawDb.replaceFirst(
+        '"bookmarks": [',
+        '"bookmarks": [{"id":"bm_old_apple","url":"https://apple.example.com","domain":"apple.example.com","title":"Apple","description":"","note":"","image_url":"","cached_image_path":"","collection_id":null,"is_favorite":false,"is_read":false,"is_archived":false,"deleted_at":null,"created_at":$yesterdayMs,"updated_at":$yesterdayMs},',
+      );
+      dbFile.writeAsStringSync(injected);
+      ctrl.updateQuery(sort: 'title_asc');
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(find.text('Saved'));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(ctrl.bookmarks.map((b) => b.title).toList(), ['Apple', 'Banana']);
+      expect(find.textContaining('Kemarin'), findsNothing);
+      await tester.drag(
+        find.descendant(
+          of: find.byType(SavedScreen),
+          matching: find.byType(CustomScrollView),
+        ),
+        const Offset(0, -340),
+      );
+      await tester.pump(const Duration(milliseconds: 150));
+
+      final appleY = tester.getTopLeft(find.text('Apple')).dy;
+      final bananaY = tester.getTopLeft(find.text('Banana')).dy;
+      expect(appleY, lessThan(bananaY));
 
       await tester.pump(const Duration(seconds: 4));
       ctrl.dispose();

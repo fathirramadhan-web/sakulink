@@ -257,12 +257,13 @@ class AppStrings {
     }
   }
 
-  String dateBucketLabel(int createdAtMs) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+  String dateBucketLabel(int createdAtMs, {DateTime? now}) {
+    final current = now ?? DateTime.now();
     final dt = DateTime.fromMillisecondsSinceEpoch(createdAtMs);
-    final day = DateTime(dt.year, dt.month, dt.day);
-    final diff = today.difference(day).inDays;
+    // Compare calendar dates in UTC so 23-hour DST spring-forward days stay 1 day apart.
+    final todayUtc = DateTime.utc(current.year, current.month, current.day);
+    final dayUtc = DateTime.utc(dt.year, dt.month, dt.day);
+    final diff = todayUtc.difference(dayUtc).inDays;
     if (diff == 0) return pick('Hari ini', 'Today');
     if (diff == 1) return pick('Kemarin', 'Yesterday');
     const monthsId = [
@@ -293,12 +294,19 @@ class AppStrings {
       'November',
       'December',
     ];
-    return isEn
-        ? '${monthsEn[dt.month - 1]} ${dt.day}'
+    final includeYear = dt.year != current.year;
+    if (isEn) {
+      return includeYear
+          ? '${monthsEn[dt.month - 1]} ${dt.day}, ${dt.year}'
+          : '${monthsEn[dt.month - 1]} ${dt.day}';
+    }
+    return includeYear
+        ? '${dt.day} ${monthsId[dt.month - 1]} ${dt.year}'
         : '${dt.day} ${monthsId[dt.month - 1]}';
   }
 
-  String shortDate(int epochMs) {
+  String shortDate(int epochMs, {DateTime? now}) {
+    final current = now ?? DateTime.now();
     final dt = DateTime.fromMillisecondsSinceEpoch(epochMs);
     const monthsId = [
       'Jan',
@@ -328,8 +336,14 @@ class AppStrings {
       'Nov',
       'Dec',
     ];
-    return isEn
-        ? '${monthsEn[dt.month - 1]} ${dt.day}'
+    final includeYear = dt.year != current.year;
+    if (isEn) {
+      return includeYear
+          ? '${monthsEn[dt.month - 1]} ${dt.day}, ${dt.year}'
+          : '${monthsEn[dt.month - 1]} ${dt.day}';
+    }
+    return includeYear
+        ? '${dt.day} ${monthsId[dt.month - 1]} ${dt.year}'
         : '${dt.day} ${monthsId[dt.month - 1]}';
   }
 

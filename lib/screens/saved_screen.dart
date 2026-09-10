@@ -143,6 +143,30 @@ class _SavedScreenState extends State<SavedScreen> {
     );
   }
 
+  Widget _buildCard(BuildContext ctx, AppController c, Bookmark bm) {
+    return BookmarkCard(
+      bookmark: bm,
+      collectionName: c.collectionNameForId(bm.collectionId),
+      strings: c.tr,
+      isSelecting: c.isSelecting,
+      isSelected: c.selectedIds.contains(bm.id),
+      onTap: () {
+        if (c.isSelecting) {
+          c.toggleBookmarkSelected(bm.id);
+        } else {
+          c.platform.openUrl(bm.url);
+        }
+      },
+      onOpenLink: () => c.platform.openUrl(bm.url),
+      onToggleFavorite: () => c.toggleFavorite(bm),
+      onOpenMenu: () => showBookmarkActionsSheet(
+        ctx,
+        controller: c,
+        bookmark: bm,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
@@ -165,10 +189,13 @@ class _SavedScreenState extends State<SavedScreen> {
             .where((col) => col.parentId == activeParentId)
             .toList();
 
+    final isDateGrouped = q.sort == 'newest' || q.sort == 'oldest';
     final grouped = <String, List<Bookmark>>{};
-    for (final bm in items) {
-      final bucket = tr.dateBucketLabel(bm.createdAt);
-      grouped.putIfAbsent(bucket, () => []).add(bm);
+    if (isDateGrouped) {
+      for (final bm in items) {
+        final bucket = tr.dateBucketLabel(bm.createdAt);
+        grouped.putIfAbsent(bucket, () => []).add(bm);
+      }
     }
 
     return Stack(
@@ -731,6 +758,20 @@ class _SavedScreenState extends State<SavedScreen> {
                   ),
                 ),
               )
+            else if (!isDateGrouped)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                    22, 10, 22, c.isSelecting ? 148 : 24),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (ctx, idx) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _buildCard(ctx, c, items[idx]),
+                    ),
+                    childCount: items.length,
+                  ),
+                ),
+              )
             else
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
@@ -763,28 +804,7 @@ class _SavedScreenState extends State<SavedScreen> {
                             ),
                           ),
                           for (final bm in entry.value) ...[
-                            BookmarkCard(
-                              bookmark: bm,
-                              collectionName:
-                                  c.collectionNameForId(bm.collectionId),
-                              strings: tr,
-                              isSelecting: c.isSelecting,
-                              isSelected: c.selectedIds.contains(bm.id),
-                              onTap: () {
-                                if (c.isSelecting) {
-                                  c.toggleBookmarkSelected(bm.id);
-                                } else {
-                                  c.platform.openUrl(bm.url);
-                                }
-                              },
-                              onOpenLink: () => c.platform.openUrl(bm.url),
-                              onToggleFavorite: () => c.toggleFavorite(bm),
-                              onOpenMenu: () => showBookmarkActionsSheet(
-                                context,
-                                controller: c,
-                                bookmark: bm,
-                              ),
-                            ),
+                            _buildCard(ctx, c, bm),
                             const SizedBox(height: 12),
                           ],
                         ],
