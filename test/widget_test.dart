@@ -1997,4 +1997,51 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets(
+      'Long collection names and scaled EditorialHeader render without overflow at 320dp',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.35;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+    });
+
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_overflow_');
+    try {
+      final bridge = RustBridge();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        previewService: _SlowPreviewService(bridge),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+      ctrl.setLanguage('en');
+
+      const longName =
+          'Extremely Long Collection Name That Previously Overflowed Narrow Screens';
+      final col = ctrl.createCollection(name: longName);
+      expect(col, isNotNull);
+      ctrl.setActiveDestination(col!.id);
+      await ctrl.saveLink('https://narrow.example.com/item');
+      await tester.pump(const Duration(seconds: 4));
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text(longName), findsOneWidget);
+
+      await tester.tap(find.text('Saved'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text(longName), findsWidgets);
+
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

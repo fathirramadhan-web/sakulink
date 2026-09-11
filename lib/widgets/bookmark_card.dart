@@ -1,4 +1,5 @@
 ﻿import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:sakulink/l10n/app_strings.dart';
@@ -159,73 +160,87 @@ class BookmarkCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: p.sageSoft,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        collectionName,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: p.sage,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        '${strings.shortDate(bookmark.createdAt)} · ${bookmark.isRead ? strings.readLabel : strings.unreadLabel}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: p.muted),
-                      ),
-                    ),
-                    if (!isSelecting) ...[
-                      Semantics(
-                        container: true,
-                        button: true,
-                        label: bookmark.isFavorite
-                            ? strings.removeFavoriteLabel
-                            : strings.markFavoriteLabel,
-                        child: GestureDetector(
-                          onTap: onToggleFavorite,
-                          child: Padding(
-                            padding: const EdgeInsets.all(6),
-                            child: Icon(
-                              bookmark.isFavorite
-                                  ? Icons.star_rounded
-                                  : Icons.star_border_rounded,
-                              size: 22,
-                              color: bookmark.isFavorite ? p.amber : p.muted,
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final trailingReserved = isSelecting ? 10.0 : 82.0;
+                    final maxPillWidth = math.max(
+                      0.0,
+                      (constraints.maxWidth - trailingReserved) * 0.52,
+                    );
+                    return Row(
+                      children: [
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: maxPillWidth),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: p.sageSoft,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              collectionName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: p.sage,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      Semantics(
-                        container: true,
-                        button: true,
-                        label: strings.bookmarkMenuLabel,
-                        child: GestureDetector(
-                          onTap: onOpenMenu,
-                          child: Padding(
-                            padding: const EdgeInsets.all(6),
-                            child: Icon(
-                              Icons.more_horiz_rounded,
-                              size: 22,
-                              color: p.muted,
-                            ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            '${strings.shortDate(bookmark.createdAt)} · ${bookmark.isRead ? strings.readLabel : strings.unreadLabel}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: p.muted),
                           ),
                         ),
-                      ),
-                    ],
-                  ],
+                        if (!isSelecting) ...[
+                          Semantics(
+                            container: true,
+                            button: true,
+                            label: bookmark.isFavorite
+                                ? strings.removeFavoriteLabel
+                                : strings.markFavoriteLabel,
+                            child: GestureDetector(
+                              onTap: onToggleFavorite,
+                              child: Padding(
+                                padding: const EdgeInsets.all(6),
+                                child: Icon(
+                                  bookmark.isFavorite
+                                      ? Icons.star_rounded
+                                      : Icons.star_border_rounded,
+                                  size: 22,
+                                  color: bookmark.isFavorite ? p.amber : p.muted,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Semantics(
+                            container: true,
+                            button: true,
+                            label: strings.bookmarkMenuLabel,
+                            child: GestureDetector(
+                              onTap: onOpenMenu,
+                              child: Padding(
+                                padding: const EdgeInsets.all(6),
+                                child: Icon(
+                                  Icons.more_horiz_rounded,
+                                  size: 22,
+                                  color: p.muted,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ],
             ),

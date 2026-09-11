@@ -44,45 +44,50 @@ class _EditorialHeaderState extends State<EditorialHeader> {
     final p = SakuPalette.of(context);
     final phrases = widget.strings.headerPhrases;
     return Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 350),
-            child: Text(
-              phrases[_index % phrases.length],
-              key: ValueKey('${widget.strings.language}_$_index'),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 3.4,
-                color: p.ink,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 350),
+                child: Text(
+                  phrases[_index % phrases.length],
+                  key: ValueKey('${widget.strings.language}_$_index'),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 3.4,
+                    color: p.ink,
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: p.primary,
-              shape: BoxShape.circle,
-            ),
-          ),
-          if (widget.secondaryLabel != null) ...[
-            const SizedBox(width: 8),
-            Text(
-              widget.secondaryLabel!,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 2.2,
-                color: p.muted,
+              const SizedBox(width: 8),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: p.primary,
+                  shape: BoxShape.circle,
+                ),
               ),
-            ),
-          ],
-        ],
+              if (widget.secondaryLabel != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  widget.secondaryLabel!,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 2.2,
+                    color: p.muted,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

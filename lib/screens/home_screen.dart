@@ -157,33 +157,39 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  GestureDetector(
-                    onTap: () => showCreateCollectionSheet(
-                      context,
-                      controller: c,
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: p.primarySoft,
-                        borderRadius: BorderRadius.circular(16),
+                  Flexible(
+                    child: GestureDetector(
+                      onTap: () => showCreateCollectionSheet(
+                        context,
+                        controller: c,
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.create_new_folder_outlined,
-                              size: 17, color: p.primary),
-                          const SizedBox(width: 6),
-                          Text(
-                            tr.createCollection,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: p.primary,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: p.primarySoft,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.create_new_folder_outlined,
+                                size: 17, color: p.primary),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                tr.createCollection,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: p.primary,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -312,36 +318,42 @@ class _HomeScreenState extends State<HomeScreen> {
                             style: TextStyle(fontSize: 12.5, color: p.muted),
                           ),
                           const SizedBox(width: 8),
-                          GestureDetector(
-                            onTap: () => showDestinationPickerSheet(
-                              context,
-                              controller: c,
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 11, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: p.sageSoft,
-                                borderRadius: BorderRadius.circular(16),
+                          Flexible(
+                            child: GestureDetector(
+                              onTap: () => showDestinationPickerSheet(
+                                context,
+                                controller: c,
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.folder_outlined,
-                                      size: 14, color: p.sage),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    destName,
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: p.ink,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 11, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: p.sageSoft,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.folder_outlined,
+                                        size: 14, color: p.sage),
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        destName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: p.ink,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Icon(Icons.keyboard_arrow_down_rounded,
-                                      size: 16, color: p.ink),
-                                ],
+                                    const SizedBox(width: 2),
+                                    Icon(Icons.keyboard_arrow_down_rounded,
+                                        size: 16, color: p.ink),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
