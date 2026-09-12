@@ -77,6 +77,7 @@ class AppController extends ChangeNotifier {
   );
 
   List<Bookmark> _bookmarks = const [];
+  List<Bookmark> _todayBookmarks = const [];
   BookmarkQuery _query = const BookmarkQuery();
   bool _isSelecting = false;
   final Set<String> _selectedIds = {};
@@ -153,14 +154,7 @@ class AppController extends ChangeNotifier {
   String? get pendingSharedUrl => _pendingSharedUrl;
   bool get focusHomeInputRequested => _focusHomeInputRequested;
 
-  List<Bookmark> get todayBookmarks {
-    final now = DateTime.now();
-    final startOfDay = DateTime(now.year, now.month, now.day);
-    return _state.recentBookmarks.where((b) {
-      final dt = DateTime.fromMillisecondsSinceEpoch(b.createdAt);
-      return dt.isAfter(startOfDay) || dt.isAtSameMomentAs(startOfDay);
-    }).toList();
-  }
+  List<Bookmark> get todayBookmarks => _todayBookmarks;
 
   ThemeMode get themeMode {
     switch (_state.settings.themeMode) {
@@ -235,6 +229,10 @@ class AppController extends ChangeNotifier {
       _query = _query.copyWith(collectionId: () => null);
     }
     _bookmarks = bridge.queryBookmarks(dir, _query);
+    _todayBookmarks = bridge.queryBookmarks(
+      dir,
+      const BookmarkQuery(scope: 'today'),
+    );
     _selectedIds.removeWhere((id) => !_bookmarks.any((b) => b.id == id));
   }
 

@@ -1,4 +1,6 @@
-﻿import 'package:material_ui/material_ui.dart';
+﻿import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
 import 'package:sakulink/l10n/app_strings.dart';
 import 'package:sakulink/modals/bookmark_actions_sheet.dart';
 import 'package:sakulink/models/app_models.dart';
@@ -64,8 +66,9 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
         final titleLabel =
             todayList.isNotEmpty ? tr.deckTodayTitle : tr.deckPocketTitle;
         final pageCount = items.isEmpty ? 1 : (items.length / 2).ceil();
-        final startIdx = _pageIndex * 2 + 1;
-        final endIdx = ((_pageIndex + 1) * 2).clamp(0, items.length);
+        final currentPage = _pageIndex.clamp(0, pageCount - 1);
+        final startIdx = currentPage * 2 + 1;
+        final endIdx = ((currentPage + 1) * 2).clamp(0, items.length);
 
         return Material(
           type: MaterialType.transparency,
@@ -117,79 +120,105 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                         final leftBm = items[page * 2];
                         final hasRight = page * 2 + 1 < items.length;
                         final rightBm = hasRight ? items[page * 2 + 1] : null;
-                        return Center(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 18),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Transform.rotate(
-                                  angle: hasRight ? -0.035 : 0.0,
-                                  child: _PocketDeckCard(
-                                    bookmark: leftBm,
-                                    strings: tr,
-                                    onTapCard: () {
-                                      Navigator.of(context).pop();
-                                      showBookmarkActionsSheet(
-                                        context,
-                                        controller: widget.controller,
+                        return LayoutBuilder(
+                          builder: (context, constraints) {
+                            const horizontalPadding = 36.0;
+                            const gap = 8.0;
+                            final available =
+                                constraints.maxWidth - horizontalPadding;
+                            final cardWidth = hasRight
+                                ? math.min(
+                                    158.0,
+                                    math.max(96.0, (available - gap) / 2),
+                                  )
+                                : math.min(
+                                    158.0,
+                                    math.max(120.0, available),
+                                  );
+                            return Center(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 18),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Transform.rotate(
+                                      angle: hasRight ? -0.035 : 0.0,
+                                      child: _PocketDeckCard(
+                                        width: cardWidth,
                                         bookmark: leftBm,
-                                      );
-                                    },
-                                    onToggleFav: () =>
-                                        widget.controller.toggleFavorite(leftBm),
-                                    onToggleRead: () =>
-                                        widget.controller.toggleRead(leftBm),
-                                  ),
-                                ),
-                                if (rightBm != null) ...[
-                                  const SizedBox(width: 8),
-                                  Transform.rotate(
-                                    angle: 0.035,
-                                    child: _PocketDeckCard(
-                                      bookmark: rightBm,
-                                      strings: tr,
-                                      onTapCard: () {
-                                        Navigator.of(context).pop();
-                                        showBookmarkActionsSheet(
-                                          context,
-                                          controller: widget.controller,
-                                          bookmark: rightBm,
-                                        );
-                                      },
-                                      onToggleFav: () => widget.controller
-                                          .toggleFavorite(rightBm),
-                                      onToggleRead: () =>
-                                          widget.controller.toggleRead(rightBm),
+                                        strings: tr,
+                                        onTapCard: () {
+                                          Navigator.of(context).pop();
+                                          showBookmarkActionsSheet(
+                                            context,
+                                            controller: widget.controller,
+                                            bookmark: leftBm,
+                                          );
+                                        },
+                                        onToggleFav: () => widget.controller
+                                            .toggleFavorite(leftBm),
+                                        onToggleRead: () => widget.controller
+                                            .toggleRead(leftBm),
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
+                                    if (rightBm != null) ...[
+                                      const SizedBox(width: gap),
+                                      Transform.rotate(
+                                        angle: 0.035,
+                                        child: _PocketDeckCard(
+                                          width: cardWidth,
+                                          bookmark: rightBm,
+                                          strings: tr,
+                                          onTapCard: () {
+                                            Navigator.of(context).pop();
+                                            showBookmarkActionsSheet(
+                                              context,
+                                              controller: widget.controller,
+                                              bookmark: rightBm,
+                                            );
+                                          },
+                                          onToggleFav: () => widget.controller
+                                              .toggleFavorite(rightBm),
+                                          onToggleRead: () => widget.controller
+                                              .toggleRead(rightBm),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
                         );
                       },
                     ),
                   ),
                 SizedBox(height: compact ? 8 : 18),
                 if (items.length > 2)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (var i = 0; i < pageCount; i++)
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          width: _pageIndex == i ? 18 : 7,
-                          height: 7,
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          decoration: BoxDecoration(
-                            color: _pageIndex == i
-                                ? p.primary
-                                : Colors.white.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                    ],
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (var i = 0; i < pageCount; i++)
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              width: currentPage == i ? 18 : 7,
+                              height: 7,
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              decoration: BoxDecoration(
+                                color: currentPage == i
+                                    ? p.primary
+                                    : Colors.white.withValues(alpha: 0.4),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 const Spacer(),
                 GestureDetector(
@@ -215,6 +244,8 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                           children: [
                             Text(
                               titleLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
@@ -227,6 +258,8 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
                                   ? tr.emptyCountLabel
                                   : tr.deckRangeLabel(
                                       startIdx, endIdx, items.length),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 13,
                                 color: Colors.white.withValues(alpha: 0.72),
@@ -289,6 +322,7 @@ class _FannedPocketDeckOverlayState extends State<_FannedPocketDeckOverlay> {
 }
 
 class _PocketDeckCard extends StatelessWidget {
+  final double width;
   final Bookmark bookmark;
   final AppStrings strings;
   final VoidCallback onTapCard;
@@ -296,6 +330,7 @@ class _PocketDeckCard extends StatelessWidget {
   final VoidCallback onToggleRead;
 
   const _PocketDeckCard({
+    this.width = 158,
     required this.bookmark,
     required this.strings,
     required this.onTapCard,
@@ -309,7 +344,7 @@ class _PocketDeckCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTapCard,
       child: Container(
-        width: 158,
+        width: width,
         height: 214,
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
         decoration: BoxDecoration(

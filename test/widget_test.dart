@@ -2044,4 +2044,51 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets(
+      'RecentFindingsSheet displays all >8 finds today and fits narrow 320dp screen without overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.35;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+    });
+
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_findings_');
+    try {
+      final bridge = RustBridge();
+      for (var i = 0; i < 10; i++) {
+        bridge.addBookmark(tempDir.path, url: 'https://today$i.example.com');
+      }
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+      ctrl.setLanguage('en');
+
+      expect(ctrl.stats.savedToday, 10);
+      expect(ctrl.todayBookmarks.length, 10);
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.tap(find.text('FINDS'));
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.text('1–2 of 10'), findsOneWidget);
+      await tester.drag(find.byType(PageView), const Offset(-260, 0));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('3–4 of 10'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }
