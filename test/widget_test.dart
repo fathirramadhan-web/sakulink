@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakulink/l10n/app_strings.dart';
 import 'package:sakulink/main.dart';
 import 'package:sakulink/modals/bookmark_actions_sheet.dart';
+import 'package:sakulink/modals/companion_studio_sheet.dart';
 import 'package:sakulink/modals/filter_sort_sheet.dart';
 import 'package:sakulink/models/app_models.dart';
 import 'package:sakulink/screens/home_screen.dart';
@@ -2084,6 +2085,62 @@ void main() {
       await tester.drag(find.byType(PageView), const Offset(-260, 0));
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('3–4 of 10'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets(
+      'CompanionStudioSheet grids render without vertical overflow at 320dp',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.35;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+    });
+
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_studio_320_');
+    try {
+      final bridge = RustBridge();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+      ctrl.setLanguage('en');
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      showCompanionStudioSheet(
+        tester.element(find.byType(HomeScreen)),
+        controller: ctrl,
+        initial: ctrl.companion.current,
+        title: ctrl.tr.homeBuddyTitle,
+        confirmLabel: ctrl.tr.saveBuddy,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text(ctrl.tr.chooseBuddyTab), findsOneWidget);
+
+      await tester.ensureVisible(find.text(ctrl.tr.customizeBuddyTab));
+      await tester.pump();
+      await tester.tap(find.text(ctrl.tr.customizeBuddyTab));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text(ctrl.tr.partColor), findsOneWidget);
+
+      await tester.ensureVisible(find.text(ctrl.tr.partColor));
+      await tester.pump();
+      await tester.tap(find.text(ctrl.tr.partColor));
+      await tester.pump(const Duration(milliseconds: 200));
 
       await tester.pump(const Duration(seconds: 4));
       ctrl.dispose();

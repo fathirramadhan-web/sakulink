@@ -402,47 +402,22 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
                           crossAxisCount: 3,
                           crossAxisSpacing: 10,
                           mainAxisSpacing: 10,
-                          childAspectRatio: 0.85,
+                          childAspectRatio: 0.80,
                         ),
                         itemBuilder: (ctx, i) {
                           final preset = presets[i];
                           final selected = _draft.bodyShape == preset.bodyShape &&
                               _draft.colorId == preset.colorId &&
                               _draft.accessory == preset.accessory;
-                          return GestureDetector(
-                            onTap: () => _pushDraft(preset),
-                            child: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: p.bgElevated,
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(
-                                  color: selected ? p.primary : p.border,
-                                  width: selected ? 2 : 1,
-                                ),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  CompanionWidget(
-                                    config: preset,
-                                    size: 64,
-                                    showPocketShadow: false,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    preset.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: p.ink,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                          return _StudioGridTile(
+                            preview: CompanionWidget(
+                              config: preset,
+                              size: 64,
+                              showPocketShadow: false,
                             ),
+                            label: preset.name,
+                            selected: selected,
+                            onTap: () => _pushDraft(preset),
                           );
                         },
                       ),
@@ -588,45 +563,22 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
           crossAxisCount: 3,
           crossAxisSpacing: 10,
           mainAxisSpacing: 10,
-          childAspectRatio: 1.5,
+          childAspectRatio: 1.25,
         ),
         itemBuilder: (ctx, i) {
           final item = _colors[i];
-          final selected = _draft.colorId == item.$1;
-          return GestureDetector(
-            onTap: () => _pushDraft(_draft.copyWith(colorId: item.$1)),
-            child: Container(
+          return _StudioGridTile(
+            preview: Container(
+              width: 28,
+              height: 28,
               decoration: BoxDecoration(
-                color: p.bgElevated,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: selected ? p.primary : p.border,
-                  width: selected ? 2 : 1,
-                ),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: item.$2,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    tr.colorLabel(item.$1),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: p.ink,
-                    ),
-                  ),
-                ],
+                color: item.$2,
+                shape: BoxShape.circle,
               ),
             ),
+            label: tr.colorLabel(item.$1),
+            selected: _draft.colorId == item.$1,
+            onTap: () => _pushDraft(_draft.copyWith(colorId: item.$1)),
           );
         },
       );
@@ -673,48 +625,78 @@ class _CompanionStudioSheetState extends State<_CompanionStudioSheet> {
         crossAxisCount: 3,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
-        childAspectRatio: 0.9,
+        childAspectRatio: 0.84,
       ),
       itemBuilder: (ctx, i) {
         final id = ids[i];
-        final selected = currentValue == id;
-        final preview = updater(id);
-        return GestureDetector(
-          onTap: () => _pushDraft(preview),
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: p.bgElevated,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: selected ? p.primary : p.border,
-                width: selected ? 2 : 1,
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                CompanionWidget(
-                  config: preview,
-                  size: 62,
-                  showPocketShadow: false,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  labelOf(id),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: p.ink,
-                  ),
-                ),
-              ],
-            ),
+        return _StudioGridTile(
+          preview: CompanionWidget(
+            config: updater(id),
+            size: 62,
+            showPocketShadow: false,
           ),
+          label: labelOf(id),
+          selected: currentValue == id,
+          onTap: () => _pushDraft(updater(id)),
         );
       },
+    );
+  }
+}
+
+class _StudioGridTile extends StatelessWidget {
+  final Widget preview;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _StudioGridTile({
+    required this.preview,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SakuPalette.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: p.bgElevated,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected ? p.primary : p.border,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: preview,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: p.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
