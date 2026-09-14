@@ -2148,4 +2148,62 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets(
+      'CreateCollectionSheet shows inline validation error for blank name and clears on edit',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_col_err_');
+    try {
+      final bridge = RustBridge();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+      ctrl.setLanguage('en');
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(seconds: 4));
+
+      await tester.tap(find.text(ctrl.tr.createCollection));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      final submitBtn = find.descendant(
+        of: find.byType(ElevatedButton),
+        matching: find.text(ctrl.tr.createCollection),
+      );
+      await tester.tap(submitBtn);
+      await tester.pump();
+
+      expect(find.text('Collection name cannot be empty'), findsOneWidget);
+      expect(ctrl.toastMessage, isNull);
+      expect(ctrl.collections, isEmpty);
+
+      await tester.enterText(
+        find.byType(TextField).last,
+        'Design Archive',
+      );
+      await tester.pump();
+      expect(find.text('Collection name cannot be empty'), findsNothing);
+
+      await tester.tap(submitBtn);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(ctrl.collections.map((c) => c.name), ['Design Archive']);
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

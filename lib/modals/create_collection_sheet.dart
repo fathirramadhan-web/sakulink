@@ -28,7 +28,9 @@ class _CreateCollectionSheet extends StatefulWidget {
 
 class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
   final _nameCtrl = TextEditingController();
+  final _nameFocus = FocusNode();
   String? _parentId;
+  String? _nameError;
   late CompanionConfig _guardian;
 
   @override
@@ -47,7 +49,27 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _nameFocus.dispose();
     super.dispose();
+  }
+
+  void _submit() {
+    final tr = widget.controller.tr;
+    if (_nameCtrl.text.trim().isEmpty) {
+      setState(() {
+        _nameError = tr.localizeError('Nama koleksi tidak boleh kosong');
+      });
+      _nameFocus.requestFocus();
+      return;
+    }
+    final created = widget.controller.createCollection(
+      name: _nameCtrl.text,
+      parentId: _parentId,
+      guardian: _guardian,
+    );
+    if (created != null) {
+      Navigator.of(context).pop(created);
+    }
   }
 
   Future<void> _pickGuardian() async {
@@ -72,6 +94,11 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
     final rootFolders = widget.controller.collections
         .where((c) => c.parentId == null)
         .toList();
+    OutlineInputBorder outline(Color color, [double width = 1.0]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: color, width: width),
+        );
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -143,24 +170,27 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                 const SizedBox(height: 6),
                 TextField(
                   controller: _nameCtrl,
+                  focusNode: _nameFocus,
                   autofocus: true,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _submit(),
+                  onChanged: (_) {
+                    if (_nameError != null) {
+                      setState(() => _nameError = null);
+                    }
+                  },
                   decoration: InputDecoration(
                     hintText: tr.collectionNameHint,
                     hintStyle: TextStyle(color: p.muted),
+                    errorText: _nameError,
+                    errorStyle: TextStyle(color: p.danger, fontSize: 12.5),
                     filled: true,
                     fillColor: p.bgElevated,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide(color: p.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide(color: p.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide(color: p.primary, width: 1.6),
-                    ),
+                    border: outline(p.border),
+                    enabledBorder: outline(p.border),
+                    focusedBorder: outline(p.primary, 1.6),
+                    errorBorder: outline(p.danger, 1.4),
+                    focusedErrorBorder: outline(p.danger, 1.6),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -297,16 +327,7 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: ElevatedButton(
-                        onPressed: () {
-                          final created = widget.controller.createCollection(
-                            name: _nameCtrl.text,
-                            parentId: _parentId,
-                            guardian: _guardian,
-                          );
-                          if (created != null) {
-                            Navigator.of(context).pop(created);
-                          }
-                        },
+                        onPressed: _submit,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: p.primary,
                           foregroundColor: Colors.white,
