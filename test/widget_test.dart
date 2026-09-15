@@ -2206,4 +2206,57 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets(
+      'Backup replace and legacy restore sync companion speech language and localize all Rust errors',
+      (tester) async {
+    const enStrings = AppStrings('en');
+    expect(enStrings.localizeError('Pointer string kosong'),
+        'Empty string pointer');
+    expect(enStrings.localizeError('String UTF-8 tidak valid'),
+        'Invalid UTF-8 string');
+    expect(enStrings.localizeError('Query tidak valid: bad syntax'),
+        'Invalid query: bad syntax');
+    expect(enStrings.localizeError('Request tidak valid: missing field'),
+        'Invalid request: missing field');
+    expect(enStrings.localizeError('Gagal menyimpan data: disk full'),
+        'Failed to save data: disk full');
+    expect(enStrings.localizeError('Gagal membuat cadangan: io err'),
+        'Failed to create backup: io err');
+
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_backup_i18n_');
+    try {
+      final bridge = RustBridge();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+
+      // Capture Indonesian backup
+      expect(ctrl.settings.language, 'id');
+      final idBackup = ctrl.generateBackupJson();
+
+      // Switch to English
+      ctrl.setLanguage('en');
+      expect(ctrl.companionMessage, const AppStrings('en').moodSleep);
+
+      // Replace with Indonesian backup -> companion message should switch to Indonesian
+      ctrl.applyBackupJson(idBackup, 'replace');
+      expect(ctrl.settings.language, 'id');
+      expect(ctrl.companionMessage, const AppStrings('id').moodSleep);
+
+      // Restore legacy snapshot (which had English) -> companion message syncs back to English
+      expect(ctrl.legacy.hasSnapshot, isTrue);
+      ctrl.restoreLegacySnapshot();
+      expect(ctrl.settings.language, 'en');
+      expect(ctrl.companionMessage, const AppStrings('en').moodSleep);
+
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

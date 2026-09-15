@@ -767,7 +767,7 @@ class AppStrings {
   String localizeError(String raw) {
     final cleaned = raw.replaceFirst('Bad state: ', '').trim();
     if (!isEn) return cleaned;
-    const map = {
+    const exactMap = {
       'URL tidak boleh kosong': 'URL cannot be empty',
       'Format tautan tidak valid': 'Invalid link format',
       'Gunakan tautan http atau https': 'Use an http or https link',
@@ -779,18 +779,27 @@ class AppStrings {
       'Belum ada sumber data lama yang tersimpan':
           'No previous snapshot is saved yet',
       'Temuan tidak ditemukan': 'Find not found',
+      'Pointer string kosong': 'Empty string pointer',
+      'String UTF-8 tidak valid': 'Invalid UTF-8 string',
     };
-    if (map.containsKey(cleaned)) return map[cleaned]!;
-    if (cleaned.startsWith('File JSON tidak valid:')) {
-      return cleaned.replaceFirst('File JSON tidak valid:', 'Invalid JSON file:');
-    }
-    if (cleaned.startsWith('File cadangan tidak valid:')) {
-      return cleaned.replaceFirst(
-          'File cadangan tidak valid:', 'Invalid backup file:');
-    }
-    if (cleaned.startsWith('Gagal memulihkan data lama:')) {
-      return cleaned.replaceFirst(
-          'Gagal memulihkan data lama:', 'Failed to restore legacy data:');
+    if (exactMap.containsKey(cleaned)) return exactMap[cleaned]!;
+    const prefixMap = {
+      'File JSON tidak valid:': 'Invalid JSON file:',
+      'File cadangan tidak valid:': 'Invalid backup file:',
+      'Gagal memulihkan data lama:': 'Failed to restore legacy data:',
+      'Gagal membuat cadangan:': 'Failed to create backup:',
+      'Query tidak valid:': 'Invalid query:',
+      'Request tidak valid:': 'Invalid request:',
+      'Gagal membuat folder data:': 'Failed to create data folder:',
+      'Gagal membaca data:': 'Failed to read data:',
+      'Gagal serialisasi:': 'Serialization failed:',
+      'Gagal menulis file sementara:': 'Failed to write temporary file:',
+      'Gagal menyimpan data:': 'Failed to save data:',
+    };
+    for (final entry in prefixMap.entries) {
+      if (cleaned.startsWith(entry.key)) {
+        return cleaned.replaceFirst(entry.key, entry.value);
+      }
     }
     return cleaned;
   }

@@ -975,6 +975,7 @@ class AppController extends ChangeNotifier {
     try {
       final res = bridge.restoreBackup(dir, backupJson: raw, mode: mode);
       _refreshAll();
+      _companionMessage = _defaultMessageForMood(_mood);
       showToast(
         tr.toastBackupApplied(
           res['bookmarks'] ?? 0,
@@ -1003,6 +1004,7 @@ class AppController extends ChangeNotifier {
     try {
       final res = bridge.restoreLegacy(dir);
       _refreshAll();
+      _companionMessage = _defaultMessageForMood(_mood);
       showToast(
         tr.toastLegacyRestored(
           res['bookmarks'] ?? 0,
