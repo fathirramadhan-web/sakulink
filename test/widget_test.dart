@@ -2259,4 +2259,49 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets(
+      'Settings and Me tabs render without overflow at 320dp and 1.35x text scale',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.35;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+    });
+
+    final tempDir = Directory.systemTemp.createTempSync('sakulink_settings_320_');
+    try {
+      final bridge = RustBridge();
+      final ctrl = AppController(
+        bridge: bridge,
+        platform: _TestPlatformService(),
+        overrideDataDir: tempDir.path,
+      );
+      await ctrl.init();
+      ctrl.setLanguage('en');
+
+      await tester.pumpWidget(SakuLinkApp(controller: ctrl));
+      await tester.pump(const Duration(seconds: 4));
+
+      await tester.tap(find.text(ctrl.tr.navSettings));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text(ctrl.tr.changeBackdrop), findsOneWidget);
+
+      await tester.ensureVisible(find.text(ctrl.tr.privacyPolicyTitle));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.tap(find.text(ctrl.tr.navMe));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.ensureVisible(find.text(ctrl.tr.archiveRowTitle));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.dispose();
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

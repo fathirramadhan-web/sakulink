@@ -146,50 +146,9 @@ class SettingsScreen extends StatelessWidget {
                       context,
                       controller: controller,
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: p.border),
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(9),
-                            child: RoomBackdropView(
-                              sceneId: settings.roomScene,
-                              mini: true,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                tr.backdropTitle,
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: p.ink,
-                                ),
-                              ),
-                              Text(
-                                RoomSceneOption.labelFor(
-                                  settings.roomScene,
-                                  language: settings.language,
-                                ),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: p.muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final badge = Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
@@ -198,14 +157,76 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           child: Text(
                             tr.changeBackdrop,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: p.primary,
                             ),
                           ),
-                        ),
-                      ],
+                        );
+                        final minSingleRowWidth =
+                            MediaQuery.textScalerOf(context).scale(260);
+                        final stackBadge =
+                            constraints.maxWidth < minSingleRowWidth;
+                        return Row(
+                          crossAxisAlignment: stackBadge
+                              ? CrossAxisAlignment.start
+                              : CrossAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 46,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: p.border),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(9),
+                                child: RoomBackdropView(
+                                  sceneId: settings.roomScene,
+                                  mini: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    tr.backdropTitle,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: p.ink,
+                                    ),
+                                  ),
+                                  Text(
+                                    RoomSceneOption.labelFor(
+                                      settings.roomScene,
+                                      language: settings.language,
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: p.muted,
+                                    ),
+                                  ),
+                                  if (stackBadge) ...[
+                                    const SizedBox(height: 8),
+                                    badge,
+                                  ],
+                                ],
+                              ),
+                            ),
+                            if (!stackBadge) ...[
+                              const SizedBox(width: 8),
+                              Flexible(child: badge),
+                            ],
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ],
